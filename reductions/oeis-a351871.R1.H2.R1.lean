@@ -20,7 +20,8 @@ When every residue class of a mixed affine tail moves, its displacement is posit
 At a phase with nonproportional inputs the gcd is bounded by a fixed determinant,
 so the slope equation eventually fixes it. Two proportional phases cannot be consecutive.
 These observations rule out odd coordinate gcds and the periodicity of the slopes
-propagates evenness to every phase.
+propagates evenness to every phase. At a proportional moving phase the gcd grows
+linearly over periods, excluding that case on any tail with periodic gcds.
 
 Source: https://oeis.org/A351871 and Robert Gerbicz's September 2022 conjecture.
 -/
@@ -128,6 +129,18 @@ private theorem determinant_bound (a b d e k : Nat) (ne : a*e ≠ b*d) :
     have := Nat.le_of_dvd (show 0 < a*e-b*d by omega) div
     change x.gcd y ≤ _
     omega
+
+/-- Along two proportional affine progressions the gcd is itself affine. -/
+theorem proportional_gcd {a b d e : Nat} (hd : 0<d) (prop : a*e=b*d) (k : Nat) :
+    (a+k*d).gcd (b+k*e) = a.gcd b + k*(d.gcd e) := by
+  have scaled (t : Nat) : d*((a+t*d).gcd (b+t*e)) = (a+t*d)*(d.gcd e) := by
+    rw [←Nat.gcd_mul_left,←Nat.gcd_mul_left]
+    congr 1 <;> grind
+  have initial := scaled 0
+  simp only [Nat.zero_mul,Nat.add_zero] at initial
+  apply Nat.eq_of_mul_eq_mul_left hd
+  rw [scaled,Nat.mul_add,initial]
+  grind
 
 private theorem regular_slope {a b c d e f : Nat} (ne : a*e ≠ b*d)
     (rec : ∀ k, let x := a+k*d; let y := b+k*e;
@@ -361,6 +374,16 @@ private theorem affine_nat (v : Nat → Nat) (flat : ∀ k, v (k+2)+v k=2*v (k+1
     rw [←Nat.mul_add,Nat.sub_add_cancel le]
   omega
 
+theorem affine_ray (a : Nat → Nat) {K Q n : Nat} (hn : K ≤ n)
+    (flat : ∀ j ≥ K, a (j+Q+Q)+a j=2*a (j+Q)) :
+    a n ≤ a (n+Q) ∧ ∀ k, a (n+k*Q)=a n+k*(a (n+Q)-a n) := by
+  let v (k : Nat) := a (n+k*Q)
+  have eq (k : Nat) : v (k+2)+v k=2*v (k+1) := by
+    dsimp only [v]
+    rw [Nat.add_mul,Nat.add_mul]
+    simpa only [Nat.one_mul,Nat.two_mul,Nat.add_assoc] using flat (n+k*Q) (by omega)
+  simpa only [v,Nat.zero_mul,Nat.add_zero,Nat.one_mul] using affine_nat v eq
+
 /-- Every strictly moving residue class in a wholly escaping mixed affine tail
 has an even displacement over one period. -/
 theorem orbit_displacement_positive_even (a : Nat → Nat) {K Q : Nat} (hQ : 0<Q)
@@ -373,13 +396,7 @@ theorem orbit_displacement_positive_even (a : Nat → Nat) {K Q : Nat} (hQ : 0<Q
   let D (n : Nat) := a (K+n+Q)-a (K+n)
   have progress (n : Nat) : a (K+n) ≤ a (K+n+Q) ∧
       ∀ k, a (K+n+k*Q) = A n+k*D n := by
-    let v (k : Nat) := a (K+n+k*Q)
-    have eq (k : Nat) : v (k+2)+v k=2*v (k+1) := by
-      dsimp only [v]
-      rw [Nat.add_mul,Nat.add_mul]
-      simp only [Nat.one_mul, Nat.two_mul]
-      simpa only [Nat.add_assoc,Nat.two_mul] using flat (K+n+k*Q) (by omega)
-    simpa only [v,A,D,Nat.zero_mul,Nat.add_zero,Nat.one_mul] using affine_nat v eq
+    exact affine_ray a (show K ≤ K+n by omega) flat
   have posD (n : Nat) : 0<D n := by
     have := (progress n).1
     have different := moving (K+n) (by omega)
@@ -856,14 +873,42 @@ theorem mixed_affine_positive_even {x y K Q : Nat} (hx : 0<x) (hy : 0<y) (mixed 
   OMA.A351871Affine.orbit_displacement_positive_even (term x y) hQ
     (fun n => (term_pos hx hy n).1) (mixed_parity mixed) (step x y) flat moving
 
+/-- A moving proportional phase in an affine orbit has arbitrarily large consecutive gcds. -/
+theorem proportional_phase_unbounded {x y K Q n : Nat} (hn : K ≤ n)
+    (flat : ∀ j ≥ K, term x y (j+Q+Q)+term x y j = 2*term x y (j+Q))
+    (moving : term x y n < term x y (n+Q))
+    (prop : term x y n * term x y (n+1+Q) = term x y (n+1) * term x y (n+Q))
+    (B : Nat) : ∃ k, B < (term x y (n+k*Q)).gcd (term x y (n+k*Q+1)) := by
+  let a := term x y
+  let d := a (n+Q)-a n
+  let e := a (n+1+Q)-a (n+1)
+  have p := OMA.A351871Affine.affine_ray a hn flat
+  have p' := OMA.A351871Affine.affine_ray a (show K ≤ n+1 by omega) flat
+  have hd : 0<d := Nat.sub_pos_of_lt moving
+  have eqd : a (n+Q) = a n+d := by dsimp only [d]; omega
+  have eqe : a (n+1+Q) = a (n+1)+e := by dsimp only [e]; omega
+  change a n * a (n+1+Q) = a (n+1) * a (n+Q) at prop
+  rw [eqd,eqe] at prop
+  have cross : a n*e=a (n+1)*d := by grind
+  have hp : 0<d.gcd e := Nat.gcd_pos_of_pos_left _ hd
+  have bound := Nat.mul_le_mul_left (B+1) hp
+  refine ⟨B+1,?_⟩
+  change B < (a (n+(B+1)*Q)).gcd (a (n+(B+1)*Q+1))
+  rw [show n+(B+1)*Q+1=n+1+(B+1)*Q by omega,p.2,p'.2]
+  change B < (a n+(B+1)*d).gcd (a (n+1)+(B+1)*e)
+  rw [OMA.A351871Affine.proportional_gcd hd cross]
+  omega
+
 /-- The sequence of consecutive gcds eventually repeats for mixed, coprime initial pairs. -/
 def H1 : Prop := ∀ x y : Nat, 0 < x → 0 < y → ¬(Odd x ∧ Odd y) →
   x.gcd y = 1 →
   ∃ K P : Nat, 0 < P ∧ ∀ n ≥ K,
     (term x y (n+P)).gcd (term x y (n+P+1)) = (term x y n).gcd (term x y (n+1))
 
-/-- A mixed positive orbit has no affine tail in which every displacement is positive and even. -/
+/-- No mixed positive affine tail has nonproportional successive period translates
+at every phase and positive even displacements at every phase. -/
 def H2 : Prop := ∀ x y K Q : Nat, 0 < x → 0 < y → ¬(Odd x ∧ Odd y) → 0 < Q →
+  (∀ n ≥ K, term x y n * term x y (n+1+Q) ≠ term x y (n+1) * term x y (n+Q)) →
   (∀ n ≥ K, term x y (n+Q+Q)+term x y n = 2*term x y (n+Q)) →
   ¬ (∀ n ≥ K, 0 < term x y (n+Q)-term x y n ∧ (term x y (n+Q)-term x y n)%2=0)
 
@@ -887,12 +932,33 @@ theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H2 := by
   obtain ⟨N,aff⟩ := periodic_gcd_affine hx hy mixed rep
   let Q := 2*P
   have hQ : 0 < Q := by dsimp [Q]; omega
-  have stationary : ∃ j ≥ N, term x y (j+Q)=term x y j := by
+  let T := max N (i+K)
+  have affT (n : Nat) (hn : T ≤ n) : term x y (n+Q+Q)+term x y n=2*term x y (n+Q) :=
+    aff n (Nat.le_trans (Nat.le_max_left _ _) hn)
+  have repT (n : Nat) (hn : T ≤ n) : (term x y (n+Q)).gcd (term x y (n+Q+1)) = (term x y n).gcd (term x y (n+1)) := by
+    have h := Nat.le_trans (Nat.le_max_right N (i+K)) hn
+    have r1 := rep n h
+    have r2 := rep (n+P) (by omega)
+    simpa only [Q,Nat.two_mul,Nat.add_assoc] using r2.trans r1
+  have stationary : ∃ j ≥ T, term x y (j+Q)=term x y j := by
     apply Classical.byContradiction
     intro absent
-    have moving (n : Nat) (hn : N ≤ n) : term x y (n+Q) ≠ term x y n :=
+    have moving (n : Nat) (hn : T ≤ n) : term x y (n+Q) ≠ term x y n :=
       fun eq => absent ⟨n,hn,eq⟩
-    exact flat x y N Q hx hy mixed hQ aff (mixed_affine_positive_even hx hy mixed hQ aff moving)
+    have ev := mixed_affine_positive_even hx hy mixed hQ affT moving
+    apply flat x y T Q hx hy mixed hQ _ affT ev
+    intro n hn prop
+    let g (j : Nat) := (term x y j).gcd (term x y (j+1))
+    have fixed (k : Nat) : g (n+k*Q)=g n := by
+      induction k with
+      | zero => simp
+      | succ k ih =>
+        rw [Nat.succ_mul,←Nat.add_assoc]
+        exact (repT (n+k*Q) (by omega)).trans ih
+    obtain ⟨k,large⟩ := proportional_phase_unbounded hn affT (Nat.lt_of_sub_pos (ev n hn).1) prop (g n)
+    change g n < g (n+k*Q) at large
+    rw [fixed] at large
+    omega
   obtain ⟨j,hj,zero⟩ := stationary
   have values (t : Nat) : term x y (j+t*Q)=term x y j ∧
       term x y (j+t*Q+Q)=term x y j := by
@@ -900,7 +966,7 @@ theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H2 := by
     | zero => simpa using zero
     | succ t ih =>
       rw [Nat.succ_mul,←Nat.add_assoc]
-      have e := aff (j+t*Q) (by omega)
+      have e := affT (j+t*Q) (by omega)
       change term x y (j+t*Q+Q+Q)+term x y (j+t*Q) = 2*term x y (j+t*Q+Q) at e
       exact ⟨ih.2, by omega⟩
   refine ⟨term x y j,fun t => ⟨j+t*Q,?_,Nat.le_of_eq (values t).1⟩⟩
