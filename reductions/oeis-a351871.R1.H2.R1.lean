@@ -9,6 +9,13 @@ contracts at every nonunit gcd, and vanishes. Their coordinate gcd
 stabilizes, giving agreement up to sign. Twice the original period thus
 gives arithmetic progressions on all residue classes simultaneously.
 
+A positive orbit with no further coprime pairs is bounded: distinct terms
+with a nonunit gcd preserve any common odd upper bound, while an equal pair
+forces a coprime pair within two steps. Under a uniform bound M at least
+16, four more terms avoid M. Descent reaches the finite check of the
+225 positive pairs with both entries at most 15. Thus every positive orbit
+has infinitely many adjacent coprime pairs, for arbitrary starting parity.
+
 Source: https://oeis.org/A351871 and Robert Gerbicz's September 2022 conjecture.
 -/
 
@@ -308,8 +315,239 @@ theorem periodic_gcd_affine {x y K P : Nat} (hx : 0 < x) (hy : 0 < y)
   have ki : K+i=n := by dsimp [i]; omega
   simpa only [Nat.two_mul,←Nat.add_assoc,ki] using aff
 
-/-- The sequence of consecutive gcds on every mixed positive orbit eventually repeats. -/
+private theorem no_units_step_bound {a b K : Nat}
+    (ha : 0 < a) (hb : 0 < b) (hab : a ≠ b)
+    (haK : a ≤ 2*K+1) (hbK : b ≤ 2*K+1) (hg : 2 ≤ a.gcd b) :
+    a.gcd b + (a+b)/a.gcd b ≤ 2*K+1 := by
+  let g := a.gcd b
+  obtain ⟨u, hu⟩ := Nat.gcd_dvd_left a b
+  obtain ⟨v, hv⟩ := Nat.gcd_dvd_right a b
+  change a = g*u at hu
+  change b = g*v at hv
+  change 2 ≤ g at hg
+  have gp : 0 < g := by omega
+  have u0 : 0 < u := by
+    cases u with
+    | zero => simp at hu; omega
+    | succ => omega
+  have v0 : 0 < v := by
+    cases v with
+    | zero => simp at hv; omega
+    | succ => omega
+  have uv : u ≠ v := fun h => hab (hu.trans ((congrArg (g * ·) h).trans hv.symm))
+  change g + (a+b)/g ≤ 2*K+1
+  rw [hu, hv, ← Nat.mul_add, Nat.mul_div_cancel_left _ gp]
+  by_cases g2 : g = 2
+  · rw [g2] at hu hv ⊢
+    omega
+  have estimate {s t : Nat} (hs : 0 < s) (hst : s < t) : g+(s+t) ≤ g*t := by
+    obtain ⟨i, hi⟩ := Nat.exists_eq_add_of_le (show 3 ≤ g by omega)
+    obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (show 2 ≤ t by omega)
+    rw [hi,hj]
+    simp only [Nat.add_mul,Nat.mul_add]
+    omega
+  by_cases h : u < v
+  · exact Nat.le_trans (estimate u0 h) (by simpa only [← hv] using hbK)
+  · rw [Nat.add_comm u v]
+    exact Nat.le_trans (estimate (t := u) v0 (by omega)) (by simpa only [← hu] using haK)
+
+private theorem no_units_distinct {x y T : Nat} (hx : 0 < x) (hy : 0 < y)
+    (hn : ∀ n ≥ T, 2 ≤ (term x y n).gcd (term x y (n+1)))
+    (n : Nat) (later : T ≤ n) : term x y n ≠ term x y (n+1) := by
+  let a := term x y
+  intro eq
+  let z := a n
+  have h₁ : a (n+1) = z := eq.symm
+  have zpos : 0 < z := (term_pos hx hy n).1
+  have h₂ : a (n+2) = z+2 := by
+    have h := step x y n
+    change a (n+2) = z.gcd (a (n+1)) + (z+a (n+1))/(z.gcd (a (n+1))) at h
+    rw [h₁,Nat.gcd_self,show z+z=z*2 by omega,Nat.mul_div_cancel_left _ zpos] at h
+    exact h
+  have gg : z.gcd (z+2) = 2 := by
+    have hh := hn (n+1) (by omega)
+    change 2 ≤ (a (n+1)).gcd (a (n+2)) at hh
+    rw [h₁,h₂] at hh
+    have small : z.gcd (z+2) ≤ 2 := by
+      rw [Nat.add_comm z 2, Nat.gcd_add_self_right]
+      exact Nat.le_of_dvd (by decide) (Nat.gcd_dvd_right _ _)
+    omega
+  have h₃ : a (n+3) = z+3 := by
+    have h := step x y (n+1)
+    change a (n+3) = (a (n+1)).gcd (a (n+2)) +
+      (a (n+1) + a (n+2)) / ((a (n+1)).gcd (a (n+2))) at h
+    rw [h₁,h₂,gg] at h
+    omega
+  have bad := hn (n+2) (by omega)
+  change 2 ≤ (a (n+2)).gcd (a (n+3)) at bad
+  rw [h₂,h₃,show z+3 = 1+(z+2) by omega,Nat.gcd_add_self_right] at bad
+  simp at bad
+
+/-- A tail without coprime pairs is bounded, independently of initial parity. -/
+theorem bounded_of_no_units {x y T : Nat} (hx : 0 < x) (hy : 0 < y)
+    (hn : ∀ n ≥ T, 2 ≤ (term x y n).gcd (term x y (n+1))) :
+    ∃ B : Nat, ∀ n ≥ T, term x y n ≤ B := by
+  let a := term x y
+  have distinct := no_units_distinct hx hy hn
+  let K := a T + a (T+1)
+  refine ⟨2*K+1, ?_⟩
+  have pair (i : Nat) : a (T+i) ≤ 2*K+1 ∧ a (T+i+1) ≤ 2*K+1 := by
+    induction i with
+    | zero => dsimp [K]; omega
+    | succ i ih =>
+      refine ⟨ih.2, ?_⟩
+      have next := no_units_step_bound (term_pos hx hy (T+i)).1
+        (term_pos hx hy (T+i)).2 (distinct (T+i) (by omega)) ih.1 ih.2 (hn (T+i) (by omega))
+      change term x y (T+i+2) ≤ 2*K+1
+      rw [step]
+      exact next
+  intro n hnT
+  obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le hnT
+  exact (pair i).1
+
+private theorem no_units_fresh {x y T : Nat} (hx : 0 < x) (hy : 0 < y)
+    (hn : ∀ n ≥ T, 2 ≤ (term x y n).gcd (term x y (n+1)))
+    (n : Nat) (later : T ≤ n) :
+    term x y (n+2) ≠ term x y n ∧ term x y (n+2) ≠ term x y (n+1) := by
+  let a := term x y
+  refine ⟨?_, Ne.symm (no_units_distinct hx hy hn (n+1) (by omega))⟩
+  intro same
+  have next := step x y (n+1)
+  change a (n+3) = (a (n+1)).gcd (a (n+2)) +
+    (a (n+1) + a (n+2)) / ((a (n+1)).gcd (a (n+2))) at next
+  change a (n+2) = a n at same
+  rw [same, Nat.gcd_comm (a (n+1)) (a n), Nat.add_comm (a (n+1)) (a n)] at next
+  exact no_units_distinct hx hy hn (n+2) (by omega) ((step x y n).trans next.symm)
+
+private theorem no_units_large {a b M : Nat} (ha : 0 < a) (hb : 0 < b)
+    (ab : a ≠ b) (hga : 2 ≤ a.gcd b) (aM : a ≤ M) (bM : b ≤ M)
+    (big : 16 ≤ M) (freshA : a.gcd b+(a+b)/a.gcd b ≠ a)
+    (freshB : a.gcd b+(a+b)/a.gcd b ≠ b) :
+    let c := a.gcd b+(a+b)/a.gcd b
+    ((M-1 ≤ c ∧ c%2 = 0) → False) ∧ (c=M → a=M-1 ∨ b=M-1) := by
+  let g := a.gcd b
+  obtain ⟨u, hu⟩ := Nat.gcd_dvd_left a b
+  obtain ⟨v, hv⟩ := Nat.gcd_dvd_right a b
+  change a = g*u at hu
+  change b = g*v at hv
+  change 2 ≤ g at hga
+  have gp : 0 < g := by omega
+  have u0 : 0 < u := by cases u <;> simp_all
+  have v0 : 0 < v := by cases v <;> simp_all
+  have uv : u ≠ v := fun h => ab (hu.trans ((congrArg (g * ·) h).trans hv.symm))
+  have emit : a.gcd b + (a+b)/a.gcd b = g+(u+v) := by
+    change g+(a+b)/g = _
+    rw [hu,hv,← Nat.mul_add,Nat.mul_div_cancel_left _ gp]
+  dsimp only
+  rw [emit] at freshA freshB ⊢
+  by_cases g2 : g = 2
+  · rw [g2] at hu hv freshA freshB ⊢
+    omega
+  have estimate {s t : Nat} (hs : 0 < s) (hst : s < t) (htM : g*t ≤ M) :
+      g+(s+t)+2 ≤ M := by
+    have via (h : g+(s+t)+2 ≤ g*t) := Nat.le_trans h htM
+    by_cases four : 4 ≤ t
+    · apply via
+      obtain ⟨i, hi⟩ := Nat.exists_eq_add_of_le (show 3 ≤ g by omega)
+      obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le four
+      rw [hi,hj]
+      simp only [Nat.add_mul,Nat.mul_add]
+      omega
+    by_cases five : 5 ≤ g
+    · apply via
+      obtain ⟨i, hi⟩ := Nat.exists_eq_add_of_le five
+      obtain ⟨j, hj⟩ := Nat.exists_eq_add_of_le (show 2 ≤ t by omega)
+      rw [hi,hj]
+      simp only [Nat.add_mul,Nat.mul_add]
+      omega
+    omega
+  by_cases h : u < v
+  · have bound := estimate u0 h (show g*v ≤ M from hv ▸ bM)
+    omega
+  · have bound := estimate v0 (show v<u by omega) (show g*u ≤ M from hu ▸ aM)
+    omega
+
+private theorem small_unit (x y : Nat) (hx : 1 ≤ x) (hy : 1 ≤ y)
+    (ux : x ≤ 15) (uy : y ≤ 15) :
+    ∃ n, (term x y n).gcd (term x y (n+1)) = 1 := by
+  have cert : ∀ a b : Fin 15, ∃ i : Fin 7,
+      (term (a.val+1) (b.val+1) i.val).gcd
+        (term (a.val+1) (b.val+1) (i.val+1)) = 1 := by decide
+  obtain ⟨i, h⟩ := cert ⟨x-1, by omega⟩ ⟨y-1, by omega⟩
+  exact ⟨i.val, by simpa only [Nat.sub_add_cancel hx, Nat.sub_add_cancel hy] using h⟩
+
+private theorem reseed (x y K t : Nat) :
+    st (term x y K) (term x y (K+1)) t = st x y (K+t) := by
+  induction t with
+  | zero => rfl
+  | succ t ih =>
+    rw [show K+(t+1)=(K+t)+1 by omega]
+    simp only [st,ih]
+
+/-- Coprime consecutive terms occur arbitrarily late in every positive orbit. -/
+theorem coprime_pairs_recur (x y : Nat) (hx : 0 < x) (hy : 0 < y) (T : Nat) :
+    ∃ n ≥ T, (term x y n).gcd (term x y (n+1)) = 1 := by
+  let a := term x y
+  apply Classical.byContradiction
+  intro absent
+  have nonunit (n : Nat) (ht : T ≤ n) : 2 ≤ (a n).gcd (a (n+1)) := by
+    have h : (a n).gcd (a (n+1)) ≠ 1 := fun e => absent ⟨n,ht,e⟩
+    have hh : 0 < (a n).gcd (a (n+1)) := Nat.gcd_pos_of_pos_left _ (term_pos hx hy n).1
+    omega
+  have distinct (n : Nat) (ht : T ≤ n) : a n ≠ a (n+1) :=
+    no_units_distinct hx hy nonunit n ht
+  have contradiction_at (B : Nat) : ∀ K, T ≤ K → (∀ n ≥ K, a n ≤ B) → False := by
+    induction B using Nat.strongRecOn with
+    | ind B ih =>
+      intro K hK all
+      by_cases low : B ≤ 15
+      · obtain ⟨t,hit⟩ := small_unit (a K) (a (K+1)) (term_pos hx hy K).1
+          (term_pos hx hy K).2 (by have := all K (by omega); omega)
+          (by have := all (K+1) (by omega); omega)
+        change (st (a K) (a (K+1)) t).1.gcd (st (a K) (a (K+1)) t).2 = 1 at hit
+        rw [reseed] at hit
+        have bad := nonunit (K+t) (by omega)
+        change 2 ≤ (st x y (K+t)).1.gcd (st x y (K+t)).2 at bad
+        omega
+      have localBounds (n : Nat) (hk : K ≤ n) :
+          (B-1 ≤ a (n+2) ∧ a (n+2)%2=0 → False) ∧
+          (a (n+2)=B → a n=B-1 ∨ a (n+1)=B-1) := by
+        have eqn := step x y n
+        change a (n+2) = (a n).gcd (a (n+1)) + (a n+a (n+1))/(a n).gcd (a (n+1)) at eqn
+        have h := no_units_large (M:=B) (term_pos hx hy n).1 (term_pos hx hy n).2
+          (distinct n (by omega)) (nonunit n (by omega)) (all n hk) (all (n+1) (by omega))
+          (by omega) (eqn ▸ (no_units_fresh hx hy nonunit n (by omega)).1)
+          (eqn ▸ (no_units_fresh hx hy nonunit n (by omega)).2)
+        rw [eqn]
+        exact h
+      apply ih (B-1) (by omega) (K+4) (by omega)
+      intro m hm
+      have below := all m (by omega)
+      by_cases top : a m=B
+      · let z := m-4
+        have hz : K ≤ z := by dsimp [z]; omega
+        have target : z+2+2=m := by dsimp [z]; omega
+        have him := localBounds (z+2) (by omega)
+        rw [target] at him
+        have isOdd : B%2=1 := by
+          have stop := him.1
+          rw [top] at stop
+          by_cases even : B%2=0
+          · exact False.elim (stop ⟨by omega,even⟩)
+          · omega
+        have e0 := (localBounds z hz).1
+        have e1 := (localBounds (z+1) (by omega)).1
+        change (B-1 ≤ a (z+2+1) ∧ a (z+2+1)%2=0 → False) at e1
+        rcases him.2 top with b | b
+        · exact False.elim (e0 ⟨by omega,by omega⟩)
+        · exact False.elim (e1 ⟨by omega,by omega⟩)
+      · omega
+  obtain ⟨B,hB⟩ := bounded_of_no_units hx hy nonunit
+  exact contradiction_at B T (by omega) hB
+
+/-- The sequence of consecutive gcds eventually repeats for mixed, coprime initial pairs. -/
 def H1 : Prop := ∀ x y : Nat, 0 < x → 0 < y → ¬(Odd x ∧ Odd y) →
+  x.gcd y = 1 →
   ∃ K P : Nat, 0 < P ∧ ∀ n ≥ K,
     (term x y (n+P)).gcd (term x y (n+P+1)) = (term x y n).gcd (term x y (n+1))
 
@@ -321,7 +559,21 @@ def H2 : Prop := ∀ x y K Q : Nat, 0 < x → 0 < y → ¬(Odd x ∧ Odd y) → 
 
 theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H2 := by
   intro periods flat x y hx hy mixed
-  obtain ⟨K,P,hP,rep⟩ := periods x y hx hy mixed
+  obtain ⟨i,_,unit⟩ := coprime_pairs_recur x y hx hy 0
+  let u := term x y i
+  let v := term x y (i+1)
+  have stillMixed : ¬(Odd u ∧ Odd v) := by
+    rintro ⟨⟨a,ha⟩,⟨b,hb⟩⟩
+    have h := mixed_parity mixed i
+    change u%2=0 ∨ v%2=0 at h
+    omega
+  obtain ⟨K,P,hP,r⟩ := periods u v (term_pos hx hy i).1 (term_pos hx hy i).2 stillMixed unit
+  have shifted (t : Nat) : term u v t = term x y (i+t) := congrArg Prod.fst (reseed x y i t)
+  have rep (n : Nat) (hn : i+K ≤ n) :
+      (term x y (n+P)).gcd (term x y (n+P+1)) = (term x y n).gcd (term x y (n+1)) := by
+    have e := r (n-i) (by omega)
+    simp only [shifted,←Nat.add_assoc,show i+(n-i)=n by omega] at e
+    exact e
   obtain ⟨N,aff⟩ := periodic_gcd_affine hx hy mixed rep
   let Q := 2*P
   have hQ : 0 < Q := by dsimp [Q]; omega
