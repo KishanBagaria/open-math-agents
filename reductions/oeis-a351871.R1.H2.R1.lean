@@ -16,6 +16,12 @@ forces a coprime pair within two steps. Under a uniform bound M at least
 225 positive pairs with both entries at most 15. Thus every positive orbit
 has infinitely many adjacent coprime pairs, for arbitrary starting parity.
 
+When every residue class of a mixed affine tail moves, its displacement is positive and even.
+At a phase with nonproportional inputs the gcd is bounded by a fixed determinant,
+so the slope equation eventually fixes it. Two proportional phases cannot be consecutive.
+These observations rule out odd coordinate gcds and the periodicity of the slopes
+propagates evenness to every phase.
+
 Source: https://oeis.org/A351871 and Robert Gerbicz's September 2022 conjecture.
 -/
 
@@ -102,6 +108,303 @@ theorem difference_gcd_dvd {a b c g : Int} (h : a = g * c - b) :
   · exact Int.gcd_dvd_left b c
 
 end OMA.A351871
+namespace OMA.A351871Affine
+
+private theorem determinant_bound (a b d e k : Nat) (ne : a*e ≠ b*d) :
+    (a+k*d).gcd (b+k*e) ≤ a*e+b*d+1 := by
+  let x := a+k*d
+  let y := b+k*e
+  have hx := Nat.dvd_mul_right_of_dvd (Nat.gcd_dvd_left x y) e
+  have hy := Nat.dvd_mul_right_of_dvd (Nat.gcd_dvd_right x y) d
+  have balance : x*e+b*d = y*d+a*e := by dsimp [x,y]; grind
+  by_cases lt : a*e < b*d
+  · have div := Nat.dvd_sub hy hx
+    rw [show y*d-x*e = b*d-a*e by omega] at div
+    have := Nat.le_of_dvd (show 0 < b*d-a*e by omega) div
+    change x.gcd y ≤ _
+    omega
+  · have div := Nat.dvd_sub hx hy
+    rw [show x*e-y*d = a*e-b*d by omega] at div
+    have := Nat.le_of_dvd (show 0 < a*e-b*d by omega) div
+    change x.gcd y ≤ _
+    omega
+
+private theorem regular_slope {a b c d e f : Nat} (ne : a*e ≠ b*d)
+    (rec : ∀ k, let x := a+k*d; let y := b+k*e;
+      c+k*f = x.gcd y + (x+y)/x.gcd y) :
+    ∃ K, ∀ k ≥ K, ((a+k*d).gcd (b+k*e))*f = d+e := by
+  let C := a*e+b*d+1
+  refine ⟨C*c+C*C+a+b+1, ?_⟩
+  intro k hk
+  let x := a+k*d
+  let y := b+k*e
+  let g := x.gcd y
+  have cap : g ≤ C := determinant_bound a b d e k ne
+  have exactDiv : ((x+y)/g)*g = x+y :=
+    Nat.div_mul_cancel (Nat.dvd_add (Nat.gcd_dvd_left x y) (Nat.gcd_dvd_right x y))
+  have mult : g*c+k*(g*f) = g*g + a+b+k*(d+e) := by
+    have eq := congrArg (· * g) (rec k)
+    change (c+k*f)*g = (g+(x+y)/g)*g at eq
+    simp only [Nat.add_mul, exactDiv] at eq
+    dsimp only [x,y] at eq
+    grind
+  have cap₁ := Nat.mul_le_mul_right c cap
+  have cap₂ := Nat.mul_le_mul cap cap
+  change g*f = d+e
+  by_cases hi : g*f < d+e
+  · have cmp := Nat.mul_le_mul_left k (show g*f+1 ≤ d+e by omega)
+    rw [Nat.mul_add, Nat.mul_one] at cmp
+    omega
+  by_cases lo : d+e < g*f
+  · have cmp := Nat.mul_le_mul_left k (show d+e+1 ≤ g*f by omega)
+    rw [Nat.mul_add, Nat.mul_one] at cmp
+    omega
+  omega
+
+private theorem proportional_slope {a b c d e f : Nat} (ha : 0<a) (hd : 0<d) (he : 0<e)
+    (prop : a*e=b*d)
+    (rec : ∀ k, let x := a+k*d; let y := b+k*e;
+      c+k*f = x.gcd y + (x+y)/x.gcd y) :
+    f=d.gcd e ∧ b*f ≠ c*e := by
+  let C := a.gcd b
+  let H := d.gcd e
+  have Hp : 0<H := Nat.gcd_pos_of_pos_left _ hd
+  have Cp : 0<C := Nat.gcd_pos_of_pos_left _ ha
+  have cross₁ : a*H = d*C := by
+    change a*(d.gcd e) = d*(a.gcd b)
+    rw [← Nat.gcd_mul_left, ← Nat.gcd_mul_left, prop, Nat.mul_comm d a, Nat.mul_comm d b]
+  have cross₂ : b*H = e*C := by
+    change b*(d.gcd e) = e*(a.gcd b)
+    rw [← Nat.gcd_mul_left, ← Nat.gcd_mul_left, ← prop, Nat.mul_comm e a, Nat.mul_comm e b]
+  obtain ⟨u, du⟩ := Nat.gcd_dvd_left d e
+  obtain ⟨v, ev⟩ := Nat.gcd_dvd_right d e
+  change d=H*u at du
+  change e=H*v at ev
+  have au : a=C*u := Nat.eq_of_mul_eq_mul_right Hp (by rw [du] at cross₁; grind)
+  have bv : b=C*v := Nat.eq_of_mul_eq_mul_right Hp (by rw [ev] at cross₂; grind)
+  have cop : u.gcd v=1 := by
+    have eq : H=H*(u.gcd v) := by
+      calc H = d.gcd e := rfl
+           _ = H*(u.gcd v) := by rw [du,ev,Nat.gcd_mul_left]
+    exact Nat.eq_of_mul_eq_mul_left Hp (by rw [Nat.mul_one, ← eq])
+  have val (k : Nat) : c+k*f = (C+k*H)+(u+v) := by
+    let s := C+k*H
+    have sp : 0<s := by dsimp [s]; omega
+    have xp : a+k*d = s*u := by dsimp [s]; rw [au,du]; grind
+    have yp : b+k*e = s*v := by dsimp [s]; rw [bv,ev]; grind
+    have h := rec k
+    dsimp only at h
+    rw [xp,yp,Nat.gcd_mul_left,cop,Nat.mul_one,←Nat.mul_add,Nat.mul_div_cancel_left _ sp] at h
+    exact h
+  have z := val 0
+  have o := val 1
+  simp only [Nat.zero_mul,Nat.one_mul,Nat.add_zero] at z o
+  have fH : f=H := by omega
+  refine ⟨fH, ?_⟩
+  have vp : 0<v := by cases v with
+    | zero => simp at ev; omega
+    | succ => omega
+  have bound := Nat.mul_lt_mul_of_pos_right (show C<c by omega) he
+  rw [fH,cross₂,Nat.mul_comm e C]
+  omega
+
+private theorem gcd_even_iff (x y : Nat) :
+    (x.gcd y)%2=0 ↔ x%2=0 ∧ y%2=0 := by
+  constructor
+  · intro h
+    have dv := Nat.dvd_of_mod_eq_zero h
+    exact ⟨Nat.mod_eq_zero_of_dvd (Nat.dvd_trans dv (Nat.gcd_dvd_left x y)),
+      Nat.mod_eq_zero_of_dvd (Nat.dvd_trans dv (Nat.gcd_dvd_right x y))⟩
+  · intro ⟨x0,y0⟩
+    exact Nat.mod_eq_zero_of_dvd
+      (Nat.dvd_gcd (Nat.dvd_of_mod_eq_zero x0) (Nat.dvd_of_mod_eq_zero y0))
+
+private theorem regular_parity {a b c d e f : Nat} (hf : 0<f) (ne : a*e ≠ b*d)
+    (odd : (d.gcd e)%2=1)
+    (mixed : ∀ k, (a+k*d)%2=0 ∨ (b+k*e)%2=0)
+    (rec : ∀ k, let x := a+k*d; let y := b+k*e;
+      c+k*f = x.gcd y + (x+y)/x.gcd y) :
+    d%2=1 ∧ e%2=1 ∧ f%2=0 := by
+  obtain ⟨K, choose⟩ := regular_slope ne rec
+  let x := a+K*d
+  let y := b+K*e
+  have p : (x.gcd y)*f = d+e := choose K (by omega)
+  have p' := choose (K+1) (by omega)
+  rw [Nat.succ_mul,Nat.succ_mul,←Nat.add_assoc,←Nat.add_assoc] at p'
+  have same : x.gcd y = (x+d).gcd (y+e) :=
+    Nat.eq_of_mul_eq_mul_right hf (p.trans p'.symm)
+  have noBoth : ¬(d%2=0 ∧ e%2=0) := fun h => by
+    have := (gcd_even_iff d e).2 h
+    omega
+  have go : (x.gcd y)%2=1 := by
+    by_cases ee : (x.gcd y)%2=0
+    · have t0 := (gcd_even_iff x y).1 ee
+      have t1 := (gcd_even_iff (x+d) (y+e)).1 (same ▸ ee)
+      omega
+    · omega
+  have xx : ¬(x%2=0 ∧ y%2=0) := fun h => by
+    have := (gcd_even_iff x y).2 h
+    omega
+  have yy : ¬((x+d)%2=0 ∧ (y+e)%2=0) := fun h => by
+    have := (gcd_even_iff (x+d) (y+e)).2 h
+    omega
+  have m : x%2=0 ∨ y%2=0 := mixed K
+  have m' := mixed (K+1)
+  rw [Nat.succ_mul,Nat.succ_mul,←Nat.add_assoc,←Nat.add_assoc] at m'
+  change (x+d)%2=0 ∨ (y+e)%2=0 at m'
+  have de : d%2=1 ∧ e%2=1 := by omega
+  have at2 := congrArg (· % 2) p
+  change (x.gcd y*f)%2=(d+e)%2 at at2
+  rw [Nat.mul_mod,go,Nat.one_mul,Nat.add_mod,de.1,de.2] at at2
+  exact ⟨de.1,de.2,by omega⟩
+
+/-- In a mixed positive affine orbit, some pair of adjoining slopes has even gcd. -/
+theorem even_slope_gcd (A D : Nat → Nat) (posA : ∀ n, 0<A n) (posD : ∀ n, 0<D n)
+    (mixed : ∀ n k, (A n+k*D n)%2=0 ∨ (A (n+1)+k*D (n+1))%2=0)
+    (rec : ∀ n k, let x := A n+k*D n; let y := A (n+1)+k*D (n+1);
+      A (n+2)+k*D (n+2) = x.gcd y + (x+y)/x.gcd y) :
+    ∃ n, ((D n).gcd (D (n+1)))%2=0 := by
+  apply Classical.byContradiction
+  intro absent
+  have odd (n : Nat) : ((D n).gcd (D (n+1)))%2=1 := by
+    have avoid : ((D n).gcd (D (n+1)))%2≠0 := fun h => absent ⟨n,h⟩
+    omega
+  let prop (n : Nat) := A n*D (n+1)=A (n+1)*D n
+  have big (n : Nat) (h : prop n) : D (n+2)=(D n).gcd (D (n+1)) ∧ ¬prop (n+1) :=
+    proportional_slope (posA n) (posD n) (posD (n+1)) h (rec n)
+  have small (n : Nat) (h : ¬prop n) :
+      D n%2=1 ∧ D (n+1)%2=1 ∧ D (n+2)%2=0 :=
+    regular_parity (posD (n+2)) h (odd n) (mixed n) (rec n)
+  obtain ⟨n,hn⟩ : ∃ n, ¬prop n := by
+    by_cases p : prop 0
+    · exact ⟨1,(big 0 p).2⟩
+    · exact ⟨0,p⟩
+  have u := (small n hn).2.2
+  by_cases p : prop (n+1)
+  · have v := (small (n+2) (big (n+1) p).2).1
+    omega
+  · have v := (small (n+1) p).2.1
+    change D (n+2)%2=1 at v
+    omega
+
+private theorem gcd_shrinks {a b c d e f : Nat} (ha : 0<a) (hd : 0<d) (he : 0<e)
+    (rec : ∀ k, let x := a+k*d; let y := b+k*e;
+      c+k*f = x.gcd y + (x+y)/x.gcd y) : e.gcd f ∣ d.gcd e := by
+  by_cases eq : a*e=b*d
+  · rw [← (proportional_slope ha hd he eq rec).1]
+    exact Nat.gcd_dvd_right e f
+  obtain ⟨K, choose⟩ := regular_slope eq rec
+  have atK := choose K (by omega)
+  have dv := Nat.dvd_mul_left_of_dvd (Nat.gcd_dvd_right e f) ((a+K*d).gcd (b+K*e))
+  rw [atK] at dv
+  have both := Nat.dvd_sub dv (Nat.gcd_dvd_left e f)
+  exact Nat.dvd_gcd (by simpa using both) (Nat.gcd_dvd_left e f)
+
+theorem all_slopes_even (A D : Nat → Nat) {Q : Nat} (hQ : 0<Q) (period : ∀ n, D (n+Q)=D n)
+    (posA : ∀ n, 0<A n) (posD : ∀ n, 0<D n)
+    (mixed : ∀ n k, (A n+k*D n)%2=0 ∨ (A (n+1)+k*D (n+1))%2=0)
+    (rec : ∀ n k, let x := A n+k*D n; let y := A (n+1)+k*D (n+1);
+      A (n+2)+k*D (n+2) = x.gcd y + (x+y)/x.gcd y) :
+    ∀ n, D n%2=0 := by
+  let H (n : Nat) := (D n).gcd (D (n+1))
+  have step (n : Nat) : H (n+1) ∣ H n :=
+    gcd_shrinks (posA n) (posD n) (posD (n+1)) (rec n)
+  have chain {n m : Nat} (le : n ≤ m) : H m ∣ H n := by
+    induction le with
+    | refl => exact Nat.dvd_refl _
+    | @step k _ ih => exact Nat.dvd_trans (step k) ih
+  have repeated (n k : Nat) : H (n+k*Q)=H n := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.succ_mul,←Nat.add_assoc]
+      change (D (n+k*Q+Q)).gcd (D (n+k*Q+Q+1))=_
+      rw [show n+k*Q+Q+1=n+k*Q+1+Q by omega, period,period]
+      exact ih
+  obtain ⟨j, hj⟩ := even_slope_gcd A D posA posD mixed rec
+  intro n
+  have bound := Nat.mul_le_mul_left n hQ
+  have dv := chain (show n ≤ j+n*Q by omega)
+  rw [repeated] at dv
+  exact Nat.mod_eq_zero_of_dvd (Nat.dvd_trans (Nat.dvd_of_mod_eq_zero hj)
+    (Nat.dvd_trans dv (Nat.gcd_dvd_left (D n) (D (n+1)))))
+
+private theorem affine_nat (v : Nat → Nat) (flat : ∀ k, v (k+2)+v k=2*v (k+1)) :
+    v 0 ≤ v 1 ∧ ∀ k, v k=v 0+k*(v 1-v 0) := by
+  have step (k : Nat) : v (k+1)+v 0=v k+v 1 := by
+    induction k with
+    | zero => exact Nat.add_comm _ _
+    | succ k ih =>
+      have h := flat k
+      change v (k+2)+v 0=v (k+1)+v 1
+      omega
+  have telesc (k : Nat) : v k+k*v 0=v 0+k*v 1 := by
+    induction k with
+    | zero => simp
+    | succ k ih =>
+      rw [Nat.succ_mul, Nat.succ_mul]
+      have h := step k
+      omega
+  have le : v 0 ≤ v 1 := by
+    by_cases lo : v 1 < v 0
+    · let k := v 0+1
+      have h := telesc k
+      have cmp := Nat.mul_le_mul_left k (show v 1+1 ≤ v 0 by omega)
+      rw [Nat.mul_add, Nat.mul_one] at cmp
+      dsimp only [k] at h cmp
+      omega
+    · omega
+  refine ⟨le,?_⟩
+  intro k
+  have eq := telesc k
+  have add : k*(v 1-v 0)+k*v 0=k*v 1 := by
+    rw [←Nat.mul_add,Nat.sub_add_cancel le]
+  omega
+
+/-- Every strictly moving residue class in a wholly escaping mixed affine tail
+has an even displacement over one period. -/
+theorem orbit_displacement_positive_even (a : Nat → Nat) {K Q : Nat} (hQ : 0<Q)
+    (positive : ∀ n, 0<a n) (mixed : ∀ n, a n%2=0 ∨ a (n+1)%2=0)
+    (next : ∀ n, a (n+2)=(a n).gcd (a (n+1))+(a n+a (n+1))/(a n).gcd (a (n+1)))
+    (flat : ∀ n ≥ K, a (n+Q+Q)+a n=2*a (n+Q))
+    (moving : ∀ n ≥ K, a (n+Q)≠a n) :
+    ∀ n ≥ K, 0 < a (n+Q)-a n ∧ (a (n+Q)-a n)%2=0 := by
+  let A (n : Nat) := a (K+n)
+  let D (n : Nat) := a (K+n+Q)-a (K+n)
+  have progress (n : Nat) : a (K+n) ≤ a (K+n+Q) ∧
+      ∀ k, a (K+n+k*Q) = A n+k*D n := by
+    let v (k : Nat) := a (K+n+k*Q)
+    have eq (k : Nat) : v (k+2)+v k=2*v (k+1) := by
+      dsimp only [v]
+      rw [Nat.add_mul,Nat.add_mul]
+      simp only [Nat.one_mul, Nat.two_mul]
+      simpa only [Nat.add_assoc,Nat.two_mul] using flat (K+n+k*Q) (by omega)
+    simpa only [v,A,D,Nat.zero_mul,Nat.add_zero,Nat.one_mul] using affine_nat v eq
+  have posD (n : Nat) : 0<D n := by
+    have := (progress n).1
+    have different := moving (K+n) (by omega)
+    dsimp [D]; omega
+  have periodic (n : Nat) : D (n+Q)=D n := by
+    have h := flat (K+n) (by omega)
+    dsimp only [D]
+    rw [←Nat.add_assoc K n Q]
+    omega
+  have mix (n k : Nat) : (A n+k*D n)%2=0 ∨ (A (n+1)+k*D (n+1))%2=0 := by
+    rw [←(progress n).2,←(progress (n+1)).2]
+    have h := mixed (K+n+k*Q)
+    rwa [show K+n+k*Q+1=K+(n+1)+k*Q by omega] at h
+  have rule (n k : Nat) : let x := A n+k*D n; let y := A (n+1)+k*D (n+1);
+      A (n+2)+k*D (n+2) = x.gcd y + (x+y)/x.gcd y := by
+    dsimp only
+    rw [←(progress n).2,←(progress (n+1)).2,←(progress (n+2)).2]
+    exact (by simpa only [show K+n+k*Q+1=K+(n+1)+k*Q by omega,
+      show K+n+k*Q+2=K+(n+2)+k*Q by omega] using next (K+n+k*Q))
+  intro n hn
+  obtain ⟨j,rfl⟩ := Nat.exists_eq_add_of_le hn
+  exact ⟨posD j, all_slopes_even A D hQ periodic (fun i => positive (K+i)) posD mix rule j⟩
+
+end OMA.A351871Affine
+
 namespace OMA.R_oeis_a351871_R1_H2_R1
 open OMA.S_oeis_a351871
 
@@ -545,17 +848,24 @@ theorem coprime_pairs_recur (x y : Nat) (hx : 0 < x) (hy : 0 < y) (T : Nat) :
   obtain ⟨B,hB⟩ := bounded_of_no_units hx hy nonunit
   exact contradiction_at B T (by omega) hB
 
+/-- Every phase of a moving affine tail in a mixed positive orbit has a positive even displacement. -/
+theorem mixed_affine_positive_even {x y K Q : Nat} (hx : 0<x) (hy : 0<y) (mixed : ¬(Odd x ∧ Odd y))
+    (hQ : 0<Q) (flat : ∀ n ≥ K, term x y (n+Q+Q)+term x y n = 2*term x y (n+Q))
+    (moving : ∀ n ≥ K, term x y (n+Q) ≠ term x y n) :
+    ∀ n ≥ K, 0 < term x y (n+Q)-term x y n ∧ (term x y (n+Q)-term x y n)%2=0 :=
+  OMA.A351871Affine.orbit_displacement_positive_even (term x y) hQ
+    (fun n => (term_pos hx hy n).1) (mixed_parity mixed) (step x y) flat moving
+
 /-- The sequence of consecutive gcds eventually repeats for mixed, coprime initial pairs. -/
 def H1 : Prop := ∀ x y : Nat, 0 < x → 0 < y → ¬(Odd x ∧ Odd y) →
   x.gcd y = 1 →
   ∃ K P : Nat, 0 < P ∧ ∀ n ≥ K,
     (term x y (n+P)).gcd (term x y (n+P+1)) = (term x y n).gcd (term x y (n+1))
 
-/-- Among the arithmetic progressions in any affine tail of a mixed positive
-orbit, at least one has zero common difference. -/
+/-- A mixed positive orbit has no affine tail in which every displacement is positive and even. -/
 def H2 : Prop := ∀ x y K Q : Nat, 0 < x → 0 < y → ¬(Odd x ∧ Odd y) → 0 < Q →
   (∀ n ≥ K, term x y (n+Q+Q)+term x y n = 2*term x y (n+Q)) →
-  ∃ j ≥ K, term x y (j+Q)=term x y j
+  ¬ (∀ n ≥ K, 0 < term x y (n+Q)-term x y n ∧ (term x y (n+Q)-term x y n)%2=0)
 
 theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H2 := by
   intro periods flat x y hx hy mixed
@@ -577,7 +887,13 @@ theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H2 := by
   obtain ⟨N,aff⟩ := periodic_gcd_affine hx hy mixed rep
   let Q := 2*P
   have hQ : 0 < Q := by dsimp [Q]; omega
-  obtain ⟨j,hj,zero⟩ := flat x y N Q hx hy mixed hQ aff
+  have stationary : ∃ j ≥ N, term x y (j+Q)=term x y j := by
+    apply Classical.byContradiction
+    intro absent
+    have moving (n : Nat) (hn : N ≤ n) : term x y (n+Q) ≠ term x y n :=
+      fun eq => absent ⟨n,hn,eq⟩
+    exact flat x y N Q hx hy mixed hQ aff (mixed_affine_positive_even hx hy mixed hQ aff moving)
+  obtain ⟨j,hj,zero⟩ := stationary
   have values (t : Nat) : term x y (j+t*Q)=term x y j ∧
       term x y (j+t*Q+Q)=term x y j := by
     induction t with
