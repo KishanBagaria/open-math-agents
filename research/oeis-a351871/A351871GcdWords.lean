@@ -710,3 +710,134 @@ theorem finite_iff {g : Nat→Nat} {L : Nat} (gp : ∀i<L,0<g i) :
 end OMA.GcdWords
 
 #print axioms OMA.GcdWords.finite_iff
+
+
+/-!
+# Local tests for words of adjacent gcds in A351871
+
+Reverse a single step modulo a trial divisor. A proposed gcd d must be
+divisible by that divisor precisely when both entries of the recovered pair
+are. The finite test below examines every terminal residue pair. It detects
+a length-eleven word of 1s and 5s modulo 3. Every strict contiguous piece
+of that word occurs on one of two explicit positive orbits.
+-/
+
+namespace OMA.GcdWordObstruction
+open OMA.S_oeis_a351871
+
+def block (x y start count : Nat) : List Nat :=
+  (List.range count).map fun i => let v := st x y (start+i); v.1.gcd v.2
+
+/-- For a current pair (a,b), a proposed preceding gcd d fixes the
+preceding first entry to d*b - a - d² modulo m. -/
+private def previous (m d a b : Nat) : Nat :=
+  (((d:Int)*b-a-(d:Int)^2)%(m:Int)).toNat
+
+private def backward (m : Nat) : List Nat → Nat → Nat → Bool
+  | [], _, _ => true
+  | d :: tail, a, b =>
+    let u := previous m d a b
+    decide ((u=0 ∧ a=0) ↔ d%m=0) && backward m tail u a
+
+/-- All m² choices are finite. A false result rules out this word anywhere
+on any orbit. One may use any positive modulus, including composite moduli. -/
+def passes (m : Nat) (word : List Nat) : Bool :=
+  (List.range m).any fun a => (List.range m).any fun b => backward m word.reverse a b
+
+private theorem previous_true (m x y : Nat) :
+    let d:=x.gcd y
+    let z:=d+(x+y)/d
+    previous m d (y%m) (z%m) = x%m := by
+  let d:=x.gcd y
+  let z:=d+(x+y)/d
+  have div : d ∣ x+y := Nat.dvd_add (Nat.gcd_dvd_left x y) (Nat.gcd_dvd_right x y)
+  have hit := Nat.mul_div_cancel' div
+  have back : d*z=x+y+d^2 := by dsimp only [z];grind +ring
+  have cast := congrArg (fun n : Nat => (n:Int)) back
+  simp only [Int.natCast_add,Int.natCast_mul,Int.natCast_pow] at cast
+  have trueVal : (d:Int)*z-y-(d:Int)^2=x := by omega
+  change (((d:Int)*((z:Int)%(m:Int))-((y:Int)%(m:Int))-(d:Int)^2)%(m:Int)).toNat = _
+  have prod : ((d:Int)*((z:Int)%(m:Int)))%(m:Int)=((d:Int)*z)%(m:Int) := by
+    rw [Int.mul_emod (d:Int) ((z:Int)%(m:Int)),Int.mul_emod (d:Int) (z:Int)]
+    simp
+  have difference : ((d:Int)*((z:Int)%(m:Int))-((y:Int)%(m:Int)))%(m:Int)=
+      ((d:Int)*z-y)%(m:Int) := by
+    rw [Int.sub_emod _ ((y:Int)%(m:Int)),Int.sub_emod _ (y:Int),prod]
+    simp
+  rw [Int.sub_emod _ ((d:Int)^2),difference,←Int.sub_emod,trueVal]
+  rfl
+
+private theorem zero_test (m x y : Nat) : (x%m=0 ∧ y%m=0) ↔ (x.gcd y)%m=0 := by
+  constructor
+  · rintro ⟨hx,hy⟩
+    exact Nat.mod_eq_zero_of_dvd (Nat.dvd_gcd (Nat.dvd_of_mod_eq_zero hx) (Nat.dvd_of_mod_eq_zero hy))
+  · intro h
+    have d := Nat.dvd_of_mod_eq_zero h
+    exact ⟨Nat.mod_eq_zero_of_dvd (Nat.dvd_trans d (Nat.gcd_dvd_left x y)),
+      Nat.mod_eq_zero_of_dvd (Nat.dvd_trans d (Nat.gcd_dvd_right x y))⟩
+
+private theorem follow (m x y t n : Nat) : let w:=block x y t n
+    let v:=st x y (t+n)
+    backward m w.reverse (v.1%m) (v.2%m) = true := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    have shift : t+(n+1)=(t+n)+1 := by omega
+    simp only [block,List.range_succ,List.map_append,List.map_cons,List.map_nil,
+      List.reverse_append,List.reverse_cons,List.reverse_nil,List.nil_append,List.cons_append,
+      backward,shift,st,Bool.and_eq_true,decide_eq_true_eq] at *
+    have back := previous_true m (st x y (t+n)).1 (st x y (t+n)).2
+    dsimp only at back
+    rw [show t.add n=t+n from rfl,back]
+    exact ⟨zero_test _ _ _,ih⟩
+
+theorem passes_of_block (m : Nat) (pos : 0<m) (x y start n : Nat) : passes m (block x y start n)=true := by
+  let v:=st x y (start+n)
+  exact List.any_eq_true.mpr ⟨v.1%m,List.mem_range.mpr (Nat.mod_lt _ pos),
+    List.any_eq_true.mpr ⟨v.2%m,List.mem_range.mpr (Nat.mod_lt _ pos),follow m x y start n⟩⟩
+
+theorem impossible_of_failing (m : Nat) (pos : 0<m) (word : List Nat)
+    (fails : passes m word=false) (x y t : Nat) : block x y t word.length≠word := by
+  intro matchWord
+  have h := passes_of_block m pos x y t word.length
+  rw [matchWord,fails] at h
+  contradiction
+
+def exampleWord : List Nat := [1,1,5,1,1,1,1,1,1,1,1]
+
+theorem example_fails : passes 3 exampleWord=false := by decide +kernel
+
+theorem example_impossible (x y t : Nat) : block x y t 11≠exampleWord :=
+  impossible_of_failing 3 (by decide) exampleWord example_fails x y t
+
+theorem prefix_occurs : block 99935 1729 0 10 = exampleWord.take 10 := by decide +kernel
+
+theorem suffix_occurs : block 258729 415 0 10 = exampleWord.drop 1 := by decide +kernel
+
+private theorem inside_block (x y t n i k : Nat) (within : i+k≤n) :
+    ((block x y t n).drop i).take k = block x y (t+i) k := by
+  apply List.ext_getElem
+  · simp [block];omega
+  · intro j h₁ h₂
+    simp only [block,List.getElem_take,List.getElem_drop,List.getElem_map,List.getElem_range]
+    rw [Nat.add_assoc]
+
+/-- Every proper contiguous subword, including the empty one, occurs on
+a positive orbit. The two maximal proper subwords suffice. -/
+theorem proper_subwords_occur (i k : Nat) (fits : i+k≤11) (proper : k<11) :
+    ∃ x y t : Nat, 0<x ∧ 0<y ∧ block x y t k=(exampleWord.drop i).take k := by
+  by_cases zero : i=0
+  · subst i
+    refine ⟨99935,1729,0,by decide,by decide,?_⟩
+    have h := inside_block 99935 1729 0 10 0 k (by omega)
+    rw [prefix_occurs] at h
+    simpa [List.take_take,Nat.min_eq_left (by omega : k≤10)] using h.symm
+  · refine ⟨258729,415,i-1,by decide,by decide,?_⟩
+    have h := inside_block 258729 415 0 10 (i-1) k (by omega)
+    rw [suffix_occurs,List.drop_drop,show 1+(i-1)=i by omega,Nat.zero_add] at h
+    exact h.symm
+
+end OMA.GcdWordObstruction
+
+#print axioms OMA.GcdWordObstruction.example_impossible
+#print axioms OMA.GcdWordObstruction.proper_subwords_occur
