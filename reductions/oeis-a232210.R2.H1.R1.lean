@@ -1,4 +1,6 @@
 import OMAReductions.R_oeis_a232210_R2
+import Mathlib.Data.Nat.Digits.Defs
+import Mathlib.NumberTheory.LucasPrimality
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
 import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.Algebra.GroupWithZero.Associated
@@ -26,8 +28,10 @@ bound of Lettl and Sun, Acta Arith. 131 (2008), 341–350, Theorem 2.1
 The proof below establishes the cost inequality by restriction to successive
 prime multiples and applies it to the actual decimal sequence.
 
-A prime prefix other than three has no eventual factor covering by six or
-fewer primes. The two proposed exceptional prefixes 26293 and 86287 require
+A prime prefix other than three has no eventual factor covering by eight or
+fewer primes. The finite computation admits 28 orders and 55 candidate prime divisors.
+The largest candidate has 33 digits. Lucas certificates and modular powering
+verify the complete list. The two proposed exceptional prefixes 26293 and 86287 require
 at least 319 and 270 primes, respectively. For the tested prefix 322403 the
 minimum is at least 161201. Earlier work on this problem including the need
 to cover exponent zero and the 3358-prime finite table is in the parent
@@ -248,43 +252,397 @@ theorem candidate_size {q : ℕ} (hq : 0<q) (cop : Nat.Coprime 10 q) :
   have le := Nat.le_of_dvd (by omega : 0 < (10:ℕ)^m-1) dv
   change q < 10^m; omega
 
-theorem small_modulus {q : ℕ} (hq : 0<q) (cop : Nat.Coprime 10 q)
-    (small : orderOf (10:ZMod (3*q)) ≤ 32)
-    (cost : ((orderOf (10:ZMod (3*q))).primeFactorsList.map (fun l => l-1)).sum ≤ 5) :
-    q∣101010203020304040304040302030199999997969796959596959596979697989899 := by
+theorem binary_value (p a : ℕ) (ds : List ℕ) :
+    (a:ZMod p)^(Nat.ofDigits 2 ds) =
+      ((ds.foldr (fun b y : ℕ => (a^b*y*y)%p) 1 : ℕ) : ZMod p) := by
+  induction ds with
+  | nil => simp [Nat.ofDigits]
+  | cons b ds ih =>
+    rw [Nat.ofDigits_cons,List.foldr_cons,ZMod.natCast_mod]
+    push_cast
+    rw [pow_add,pow_mul',ih]
+    ring
+
+theorem binary_one (p a e : ℕ) : (a:ZMod p)^e=1 ↔
+    ((Nat.digits 2 e).foldr (fun b y : ℕ => (a^b*y*y)%p) 1)%p = 1%p := by
+  have hk := binary_value p a (Nat.digits 2 e)
+  rw [Nat.ofDigits_digits] at hk
+  rw [hk]
+  simpa only [Nat.cast_one,Nat.ModEq] using (ZMod.natCast_eq_natCast_iff ((Nat.digits 2 e).foldr (fun b y : ℕ => (a^b*y*y)%p) 1) 1 p)
+
+theorem pratt {p a : ℕ} (ls : List ℕ)
+    (prod : ls.prod=p-1) (pr : ∀ q∈ls, Nat.Prime q)
+    (fermat : ((Nat.digits 2 (p-1)).foldr (fun b y : ℕ => (a^b*y*y)%p) 1)%p=1%p)
+    (proper : ∀ q∈ls, ((Nat.digits 2 ((p-1)/q)).foldr (fun b y : ℕ => (a^b*y*y)%p) 1)%p≠1%p) :
+    p.Prime := by
+  apply lucas_primality p (a:ZMod p) ((binary_one p a _).2 fermat)
+  intro r hr rd
+  rw [← prod] at rd
+  have aux (l : List ℕ) (d : r∣l.prod) : ∃ v∈l, r∣v := by
+    induction l with
+    | nil => simp at d;exact (hr.ne_one d).elim
+    | cons b bs ih =>
+      rcases hr.dvd_mul.mp d with h|h
+      · exact ⟨b,List.mem_cons_self ..,h⟩
+      · obtain ⟨v,hm,dv⟩ := ih h;exact ⟨v,List.mem_cons_of_mem _ hm,dv⟩
+  obtain ⟨v,hv,div⟩ := aux ls rd
+  obtain rfl := (Nat.prime_dvd_prime_iff_eq hr (pr v hv)).mp div
+  exact fun h => proper r hv ((binary_one p a _).1 h)
+
+private theorem prime_3 : Nat.Prime 3 := by norm_num1
+
+private theorem prime_7 : Nat.Prime 7 := by norm_num1
+
+private theorem prime_11 : Nat.Prime 11 := by norm_num1
+
+private theorem prime_13 : Nat.Prime 13 := by norm_num1
+
+private theorem prime_17 : Nat.Prime 17 := by norm_num1
+
+private theorem prime_19 : Nat.Prime 19 := by norm_num1
+
+private theorem prime_31 : Nat.Prime 31 := by norm_num1
+
+private theorem prime_37 : Nat.Prime 37 := by norm_num1
+
+private theorem prime_41 : Nat.Prime 41 := by norm_num1
+
+private theorem prime_73 : Nat.Prime 73 := by norm_num1
+
+private theorem prime_97 : Nat.Prime 97 := by norm_num1
+
+private theorem prime_101 : Nat.Prime 101 := by norm_num1
+
+private theorem prime_137 : Nat.Prime 137 := by norm_num1
+
+private theorem prime_211 : Nat.Prime 211 := by norm_num1
+
+private theorem prime_239 : Nat.Prime 239 := by norm_num1
+
+private theorem prime_241 : Nat.Prime 241 := by norm_num1
+
+private theorem prime_271 : Nat.Prime 271 := by norm_num1
+
+private theorem prime_353 : Nat.Prime 353 := by norm_num1
+
+private theorem prime_449 : Nat.Prime 449 := by norm_num1
+
+private theorem prime_641 : Nat.Prime 641 := by norm_num1
+
+private theorem prime_757 : Nat.Prime 757 := by norm_num1
+
+private theorem prime_1409 : Nat.Prime 1409 := by norm_num1
+
+private theorem prime_2161 : Nat.Prime 2161 := by norm_num1
+
+private theorem prime_3169 : Nat.Prime 3169 := by norm_num1
+
+private theorem prime_3541 : Nat.Prime 3541 := by norm_num1
+
+private theorem prime_4649 : Nat.Prime 4649 := by norm_num1
+
+private theorem prime_9091 : Nat.Prime 9091 := by norm_num1
+
+private theorem prime_9901 : Nat.Prime 9901 := by norm_num1
+
+private theorem prime_19841 : Nat.Prime 19841 := by norm_num1
+
+private theorem prime_27961 : Nat.Prime 27961 := by norm_num1
+
+private theorem prime_52579 : Nat.Prime 52579 := by norm_num1
+
+private theorem prime_69857 : Nat.Prime 69857 := by norm_num1
+
+private theorem prime_98641 : Nat.Prime 98641 := by norm_num1
+
+private theorem prime_206209 : Nat.Prime 206209 := by norm_num1
+
+private theorem prime_333667 : Nat.Prime 333667 := by norm_num1
+
+private theorem prime_909091 : Nat.Prime 909091 := by norm_num1
+
+private theorem prime_976193 : Nat.Prime 976193 := by norm_num1
+
+private theorem prime_2 : Nat.Prime 2 := by norm_num1
+
+private theorem prime_5 : Nat.Prime 5 := by norm_num1
+
+private theorem prime_10477 : Nat.Prime 10477 := by norm_num1
+
+private theorem prime_1676321 : Nat.Prime 1676321 := by
+  apply pratt (a:=3) [2, 2, 2, 2, 2, 5, 10477] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_5 | exact prime_10477
+
+private theorem prime_12109 : Nat.Prime 12109 := by norm_num1
+
+private theorem prime_2906161 : Nat.Prime 2906161 := by
+  apply pratt (a:=7) [2, 2, 2, 2, 3, 5, 12109] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_12109
+
+private theorem prime_61 : Nat.Prime 61 := by norm_num1
+
+private theorem prime_5882353 : Nat.Prime 5882353 := by
+  apply pratt (a:=15) [2, 2, 2, 2, 3, 7, 7, 41, 61] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_7 | exact prime_41 | exact prime_61
+
+private theorem prime_47 : Nat.Prime 47 := by norm_num1
+
+private theorem prime_6187457 : Nat.Prime 6187457 := by
+  apply pratt (a:=3) [2, 2, 2, 2, 2, 2, 11, 11, 17, 47] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_11 | exact prime_17 | exact prime_47
+
+private theorem prime_131 : Nat.Prime 131 := by norm_num1
+
+private theorem prime_277 : Nat.Prime 277 := by norm_num1
+
+private theorem prime_70541929 : Nat.Prime 70541929 := by
+  apply pratt (a:=7) [2, 2, 2, 3, 3, 3, 3, 3, 131, 277] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_131 | exact prime_277
+
+private theorem prime_99990001 : Nat.Prime 99990001 := by
+  apply pratt (a:=13) [2, 2, 2, 2, 3, 3, 5, 5, 5, 5, 11, 101] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_11 | exact prime_101
+
+private theorem prime_197 : Nat.Prime 197 := by norm_num1
+
+private theorem prime_227 : Nat.Prime 227 := by norm_num1
+
+private theorem prime_1265011073 : Nat.Prime 1265011073 := by
+  apply pratt (a:=3) [2, 2, 2, 2, 2, 2, 2, 13, 17, 197, 227] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_13 | exact prime_17 | exact prime_197 | exact prime_227
+
+private theorem prime_59 : Nat.Prime 59 := by norm_num1
+
+private theorem prime_163 : Nat.Prime 163 := by norm_num1
+
+private theorem prime_7753 : Nat.Prime 7753 := by norm_num1
+
+private theorem prime_5964848081 : Nat.Prime 5964848081 := by
+  apply pratt (a:=6) [2, 2, 2, 2, 5, 59, 163, 7753] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_5 | exact prime_59 | exact prime_163 | exact prime_7753
+
+private theorem prime_563 : Nat.Prime 563 := by norm_num1
+
+private theorem prime_14175966169 : Nat.Prime 14175966169 := by
+  apply pratt (a:=11) [2, 2, 2, 3, 3, 3, 3, 7, 7, 13, 61, 563] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_7 | exact prime_13 | exact prime_61 | exact prime_563
+
+private theorem prime_23 : Nat.Prime 23 := by norm_num1
+
+private theorem prime_991 : Nat.Prime 991 := by norm_num1
+
+private theorem prime_1901 : Nat.Prime 1901 := by norm_num1
+
+private theorem prime_66554101249 : Nat.Prime 66554101249 := by
+  apply pratt (a:=7) [2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 23, 991, 1901] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_23 | exact prime_991 | exact prime_1901
+
+private theorem prime_999999000001 : Nat.Prime 999999000001 := by
+  apply pratt (a:=31) [2, 2, 2, 2, 2, 2, 3, 3, 3, 5, 5, 5, 5, 5, 5, 7, 11, 13, 37] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_7 | exact prime_11 | exact prime_13 | exact prime_37
+
+private theorem prime_38693 : Nat.Prime 38693 := by norm_num1
+
+private theorem prime_14703341 : Nat.Prime 14703341 := by
+  apply pratt (a:=2) [2, 2, 5, 19, 38693] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_5 | exact prime_19 | exact prime_38693
+
+private theorem prime_29406683 : Nat.Prime 29406683 := by
+  apply pratt (a:=2) [2, 14703341] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl <;> first | exact prime_2 | exact prime_14703341
+
+private theorem prime_75118313082913 : Nat.Prime 75118313082913 := by
+  apply pratt (a:=20) [2, 2, 2, 2, 2, 3, 11, 41, 59, 29406683] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_11 | exact prime_41 | exact prime_59 | exact prime_29406683
+
+private theorem prime_31249 : Nat.Prime 31249 := by norm_num1
+
+private theorem prime_186391 : Nat.Prime 186391 := by norm_num1
+
+private theorem prime_52189481 : Nat.Prime 52189481 := by
+  apply pratt (a:=6) [2, 2, 2, 5, 7, 186391] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_5 | exact prime_7 | exact prime_186391
+
+private theorem prime_440334654777631 : Nat.Prime 440334654777631 := by
+  apply pratt (a:=11) [2, 3, 3, 3, 5, 31249, 52189481] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_31249 | exact prime_52189481
+
+private theorem prime_653 : Nat.Prime 653 := by norm_num1
+
+private theorem prime_19267 : Nat.Prime 19267 := by norm_num1
+
+private theorem prime_34543 : Nat.Prime 34543 := by norm_num1
+
+private theorem prime_834427406578561 : Nat.Prime 834427406578561 := by
+  apply pratt (a:=19) [2, 2, 2, 2, 2, 2, 2, 3, 5, 653, 19267, 34543] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_653 | exact prime_19267 | exact prime_34543
+
+private theorem prime_397 : Nat.Prime 397 := by norm_num1
+
+private theorem prime_887 : Nat.Prime 887 := by norm_num1
+
+private theorem prime_3319 : Nat.Prime 3319 := by norm_num1
+
+private theorem prime_21037488139 : Nat.Prime 21037488139 := by
+  apply pratt (a:=2) [2, 3, 3, 397, 887, 3319] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_397 | exact prime_887 | exact prime_3319
+
+private theorem prime_1851298956233 : Nat.Prime 1851298956233 := by
+  apply pratt (a:=3) [2, 2, 2, 11, 21037488139] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_11 | exact prime_21037488139
+
+private theorem prime_22215587474797 : Nat.Prime 22215587474797 := by
+  apply pratt (a:=2) [2, 2, 3, 1851298956233] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_1851298956233
+
+private theorem prime_3199044596370769 : Nat.Prime 3199044596370769 := by
+  apply pratt (a:=14) [2, 2, 2, 2, 3, 3, 22215587474797] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_22215587474797
+
+private theorem prime_9999999900000001 : Nat.Prime 9999999900000001 := by
+  apply pratt (a:=7) [2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 5, 5, 5, 5, 5, 5, 5, 5, 11, 73, 101, 137] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_11 | exact prime_73 | exact prime_101 | exact prime_137
+
+private theorem prime_401 : Nat.Prime 401 := by norm_num1
+
+private theorem prime_611603 : Nat.Prime 611603 := by norm_num1
+
+private theorem prime_1223207 : Nat.Prime 1223207 := by
+  apply pratt (a:=5) [2, 611603] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl <;> first | exact prime_2 | exact prime_611603
+
+private theorem prime_53 : Nat.Prime 53 := by norm_num1
+
+private theorem prime_127412531 : Nat.Prime 127412531 := by
+  apply pratt (a:=2) [2, 5, 7, 53, 61, 563] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_5 | exact prime_7 | exact prime_53 | exact prime_61 | exact prime_563
+
+private theorem prime_15343168188889137818369 : Nat.Prime 15343168188889137818369 := by
+  apply pratt (a:=3) [2, 2, 2, 2, 2, 2, 2, 2, 7, 137, 401, 1223207, 127412531] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_7 | exact prime_137 | exact prime_401 | exact prime_1223207 | exact prime_127412531
+
+private theorem prime_491 : Nat.Prime 491 := by norm_num1
+
+private theorem prime_54647 : Nat.Prime 54647 := by norm_num1
+
+private theorem prime_167 : Nat.Prime 167 := by norm_num1
+
+private theorem prime_27241 : Nat.Prime 27241 := by norm_num1
+
+private theorem prime_4367277121 : Nat.Prime 4367277121 := by
+  apply pratt (a:=23) [2, 2, 2, 2, 2, 2, 3, 5, 167, 27241] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_5 | exact prime_167 | exact prime_27241
+
+private theorem prime_159119 : Nat.Prime 159119 := by norm_num1
+
+private theorem prime_43370747593 : Nat.Prime 43370747593 := by
+  apply pratt (a:=7) [2, 2, 2, 3, 41, 277, 159119] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_41 | exact prime_277 | exact prime_159119
+
+private theorem prime_13637669305217379822217 : Nat.Prime 13637669305217379822217 := by
+  apply pratt (a:=7) [2, 2, 2, 3, 3, 4367277121, 43370747593] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_3 | exact prime_4367277121 | exact prime_43370747593
+
+private theorem prime_515217525265213267447869906815873 : Nat.Prime 515217525265213267447869906815873 := by
+  apply pratt (a:=3) [2, 2, 2, 2, 2, 2, 2, 11, 491, 54647, 13637669305217379822217] (by decide +kernel) ?_ (by decide +kernel) (by decide +kernel)
+  simp only [List.mem_cons,List.not_mem_nil,or_false]
+  intro q h
+  rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_2 | exact prime_11 | exact prime_491 | exact prime_54647 | exact prime_13637669305217379822217
+
+
+theorem small_modulus_8 {q : ℕ} (hq : 0<q) (cop : Nat.Coprime 10 q)
+    (small : orderOf (10:ZMod (3*q)) ≤ 128)
+    (cost : ((orderOf (10:ZMod (3*q))).primeFactorsList.map (fun l => l-1)).sum ≤ 7) :
+    q∣1000001010101000203010104030303040506030509070409090909091014091015151014161614151520161418221516192117171721191615221814162015141416151309141508061309050606060499010599939900949393939490869391848590868483858584798385817784838078828282788083847781858379848485838385898484899085899090909090959290949693949596969695989896979998989898999999 := by
   let m := orderOf (10:ZMod (3*q))
   have e : (10:ℕ)^m ≡ 1 [MOD 3*q] := by
     apply (ZMod.natCast_eq_natCast_iff _ _ _).mp; push_cast;exact pow_orderOf_eq_one _
   have le : 1≤(10:ℕ)^m := Nat.succ_le_of_lt (by positivity)
   have h := (Nat.modEq_iff_dvd' le).mp (e.symm.of_dvd (dvd_mul_left q 3))
-  have table : ∀ i : Fin 33, (0 < (i : ℕ)) →
-      (i.val.primeFactorsList.map (fun l => l-1)).sum ≤ 5 → ((10 : ℕ)^(i:ℕ)-1) ∣ 101010203020304040304040302030199999997969796959596959596979697989899 := by decide +kernel
+  have table : ∀ i : Fin 129, (0 < (i : ℕ)) →
+      (i.val.primeFactorsList.map (fun l => l-1)).sum ≤ 7 → ((10 : ℕ)^(i:ℕ)-1) ∣ 1000001010101000203010104030303040506030509070409090909091014091015151014161614151520161418221516192117171721191615221814162015141416151309141508061309050606060499010599939900949393939490869391848590868483858584798385817784838078828282788083847781858379848485838385898484899085899090909090959290949693949596969695989896979998989898999999 := by decide +kernel
   exact h.trans (table ⟨m,by omega⟩ (orbit_finite hq cop).orderOf_pos cost)
 
-theorem six_impossible {p : ℕ} (hp : p.Prime) (h3 : p≠3)
-    (D : Finset ℕ) (size : D.card ≤ 6)
+theorem impossible_8 {p : ℕ} (hp : p.Prime) (h3 : p≠3)
+    (D : Finset ℕ) (size : D.card ≤ 8)
     (valid : ∀ q∈D, q.Prime ∧ Nat.Coprime 10 q)
     (cov : ∀ k, ∃ q∈D, q∣append3 p k) : False := by
   classical
   obtain ⟨F,sub,total,solo⟩ := bounded_subcover p D cov
   have fs := (card_le_card sub).trans size
-  have divides (q) (hq:q∈F) : q∣101010203020304040304040302030199999997969796959596959596979697989899 := by
+  have divides (q) (hq:q∈F) : q∣1000001010101000203010104030303040506030509070409090909091014091015151014161614151520161418221516192117171721191615221814162015141416151309141508061309050606060499010599939900949393939490869391848590868483858584798385817784838078828282788083847781858379848485838385898484899085899090909090959290949693949596969695989896979998989898999999 := by
     obtain ⟨x,hx⟩ := solo q hq
     obtain ⟨cost,bd⟩ := order_private F (fun q h => valid q (sub h)) total hq x hx
-    apply small_modulus (valid q (sub hq)).1.pos (valid q (sub hq)).2
-    · exact bd.trans (Nat.pow_le_pow_right (by decide : 0<2) (j:=5) (by omega))
+    apply small_modulus_8 (valid q (sub hq)).1.pos (valid q (sub hq)).2
+    · exact bd.trans (Nat.pow_le_pow_right (by decide : 0<2) (j:=7) (by omega))
     · omega
   obtain ⟨r,hr,hit⟩ := total 0
   have rd : r∣p := by simpa [append3,threes] using hit
   have eq := (Nat.prime_dvd_prime_iff_eq (valid r (sub hr)).1 hp).mp rd
   have dp := divides p (eq ▸ hr)
-  let factors : List ℕ := [3, 3, 3, 3, 7, 11, 13, 17, 19, 37, 41, 73, 101, 137, 271, 353, 449, 641, 1409, 9091, 9901, 52579, 69857, 333667, 5882353, 99990001]
-  have prodval : factors.prod=101010203020304040304040302030199999997969796959596959596979697989899 := by decide +kernel
+  let factors : List ℕ := [3, 3, 3, 3, 3, 7, 11, 13, 17, 19, 31, 37, 41, 73, 97, 101, 137, 211, 239, 241, 271, 353, 449, 641, 757, 1409, 2161, 3169, 3541, 4649, 9091, 9901, 19841, 27961, 52579, 69857, 98641, 206209, 333667, 909091, 976193, 1676321, 2906161, 5882353, 6187457, 70541929, 99990001, 1265011073, 5964848081, 14175966169, 66554101249, 999999000001, 75118313082913, 440334654777631, 834427406578561, 3199044596370769, 9999999900000001, 15343168188889137818369, 515217525265213267447869906815873]
+  have prodval : factors.prod=1000001010101000203010104030303040506030509070409090909091014091015151014161614151520161418221516192117171721191615221814162015141416151309141508061309050606060499010599939900949393939490869391848590868483858584798385817784838078828282788083847781858379848485838385898484899085899090909090959290949693949596969695989896979998989898999999 := by decide +kernel
   rw [← prodval] at dp
   have primes : ∀ v∈factors, Nat.Prime v := by
     simp only [factors,List.mem_cons,List.not_mem_nil,or_false]
     intro v h
-    rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> norm_num1
+    rcases h with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> first | exact prime_3 | exact prime_7 | exact prime_11 | exact prime_13 | exact prime_17 | exact prime_19 | exact prime_31 | exact prime_37 | exact prime_41 | exact prime_73 | exact prime_97 | exact prime_101 | exact prime_137 | exact prime_211 | exact prime_239 | exact prime_241 | exact prime_271 | exact prime_353 | exact prime_449 | exact prime_641 | exact prime_757 | exact prime_1409 | exact prime_2161 | exact prime_3169 | exact prime_3541 | exact prime_4649 | exact prime_9091 | exact prime_9901 | exact prime_19841 | exact prime_27961 | exact prime_52579 | exact prime_69857 | exact prime_98641 | exact prime_206209 | exact prime_333667 | exact prime_909091 | exact prime_976193 | exact prime_1676321 | exact prime_2906161 | exact prime_5882353 | exact prime_6187457 | exact prime_70541929 | exact prime_99990001 | exact prime_1265011073 | exact prime_5964848081 | exact prime_14175966169 | exact prime_66554101249 | exact prime_999999000001 | exact prime_75118313082913 | exact prime_440334654777631 | exact prime_834427406578561 | exact prime_3199044596370769 | exact prime_9999999900000001 | exact prime_15343168188889137818369 | exact prime_515217525265213267447869906815873
   have idx (l : List ℕ) (h : p ∣ l.prod) : ∃ g∈l, p∣g := by
     induction l with
     | nil => simp at h; exact (hp.ne_one h).elim
@@ -295,12 +653,18 @@ theorem six_impossible {p : ℕ} (hp : p.Prime) (h3 : p≠3)
   have member : p∈factors := by
     obtain ⟨g,hg,dg⟩ := idx factors dp
     exact ((Nat.prime_dvd_prime_iff_eq hp (primes g hg)).mp dg).symm ▸ hg
-  have tab : ∀ v∈factors, v≠3 → ∃ k : Fin 4, (append3 v k).Coprime 101010203020304040304040302030199999997969796959596959596979697989899 := by decide +kernel
+  have tab : ∀ v∈factors, v≠3 → ∃ k : Fin 5, (append3 v k).Coprime 1000001010101000203010104030303040506030509070409090909091014091015151014161614151520161418221516192117171721191615221814162015141416151309141508061309050606060499010599939900949393939490869391848590868483858584798385817784838078828282788083847781858379848485838385898484899085899090909090959290949693949596969695989896979998989898999999 := by decide +kernel
   obtain ⟨k,ck⟩ := tab p member h3
   obtain ⟨q,hq,hx⟩ := total k
   have u := Nat.dvd_gcd hx (divides q hq)
   rw [ck.gcd_eq_one] at u
   exact (valid q (sub hq)).1.ne_one (Nat.dvd_one.mp u)
+
+theorem six_impossible {p : ℕ} (hp : p.Prime) (h3 : p≠3)
+    (D : Finset ℕ) (size : D.card ≤ 6)
+    (valid : ∀ q∈D, q.Prime ∧ Nat.Coprime 10 q)
+    (cov : ∀ k, ∃ q∈D, q∣append3 p k) : False :=
+  impossible_8 hp h3 D (by omega) valid cov
 
 private theorem residue {m e r : ℕ} (ev : (10:ℕ)^e % m = r % m) :
     (10:ZMod m)^e = (r:ℕ) := by
@@ -349,7 +713,7 @@ theorem cover_322403 (D : Finset ℕ) (cutoff : ℕ)
   exact append_cover_bound (by norm_num1 : Nat.Prime 322403) D valid cover [161201] (by simp only [List.mem_cons,List.mem_nil_iff,or_false]; intro r h; rcases h with rfl; norm_num1) (by rw [order_322403]; decide)
 
 /-- A disjoint covering of one full period. All searches are finite for each K. -/
-def H1 : Prop := ∀ K : ℕ, 7≤K →
+def H1 : Prop := ∀ K : ℕ, 9≤K →
     let B := 2^(K-1)
     ∀ F : Finset ℕ, F ⊆ range (10^B) → F.card=K → ∀ p∈F, 5≤p →
     (∀ q∈F, q.Prime ∧ Nat.Coprime 10 q) →
@@ -360,7 +724,7 @@ def H1 : Prop := ∀ K : ℕ, 7≤K →
     (∀ t<B.factorial, ∀ q∈F, ∀ r∈F, q∣append3 p t → r∣append3 p t → q=r) → ∃ k<B, 0<k ∧ (append3 p k).Prime
 
 /-- An irredundant covering with an overlap in its period. -/
-def H2 : Prop := ∀ K : ℕ, 7≤K →
+def H2 : Prop := ∀ K : ℕ, 9≤K →
     let B := 2^(K-1)
     ∀ F : Finset ℕ, F ⊆ range (10^B) → F.card=K → ∀ p∈F, 5≤p →
     (∀ q∈F, q.Prime ∧ Nat.Coprime 10 q) →
@@ -381,9 +745,9 @@ theorem main : H1 → H2 → OMA.R_oeis_a232210_R2.H1 := by
       obtain ⟨q,hq,hdiv,lt⟩ := bad k hk;exact ⟨q,hq,hdiv⟩)
   obtain ⟨F,sub,cov,solo⟩ := bounded_subcover p D full
   have vf (q) (h : q∈F) := valid q (sub h)
-  have Kbig : 7≤F.card := by
+  have Kbig : 9≤F.card := by
     by_contra! lo
-    exact six_impossible pp (by omega) F (by omega) vf cov
+    exact impossible_8 pp (by omega) F (by omega) vf cov
   obtain ⟨r,hr,hit⟩ := cov 0
   have rd : r∣p := by simpa [append3,threes] using hit
   have pm : p∈F := (Nat.prime_dvd_prime_iff_eq (vf r hr).1 pp).mp rd ▸ hr
