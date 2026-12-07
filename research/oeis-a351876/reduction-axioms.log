@@ -1,0 +1,2 @@
+'OMA.R_oeis_a351876_R1_H1_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a351876_R1_H1_R1.exclusion_necessary' depends on axioms: [propext, Classical.choice, Quot.sound]

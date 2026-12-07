@@ -1,0 +1,2 @@
+'OMA.R_mo_193603_R2.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.PrimeSquareOrbits.universal_progression_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
