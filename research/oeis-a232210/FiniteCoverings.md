@@ -6,7 +6,7 @@ Let \(p\) be a prime and let \(N_p(k)\) be the integer obtained by appending \(k
 \]
 also holds at \(k=0\), where \(N_p(0)=p\). OEIS asks whether every prime \(p\ge5\) has a prime extension at some positive length. A finite set providing a proper prime factor at every length would disprove the conjecture for that prefix. [OEIS A232210](https://oeis.org/A232210)
 
-**No six primes suffice.** For every prime prefix \(p\ne3\) and every set of at most six primes coprime to ten, there are arbitrarily large \(k\) for which none of those primes divides \(N_p(k)\). Two proposed exceptional prefixes require at least 319 and 270 primes, respectively. Any covering of the tail for the third prefix below needs at least 161,201 primes.
+**No eight primes suffice.** For every prime prefix \(p\ne3\) and every set of at most eight primes coprime to ten, there are arbitrarily large \(k\) for which none of those primes divides \(N_p(k)\). Two proposed exceptional prefixes require at least 319 and 270 primes, respectively. Any covering of the tail for the third prefix below needs at least 161,201 primes.
 
 | Prime prefix | Multiplicative order of 10 modulo \(3p\) | Minimum number of primes in any eventual cover |
 | ---: | ---: | ---: |
@@ -28,12 +28,10 @@ Choose a prime \(\ell\mid d\). Let \(T\) be the product of the moduli in the cov
 
 Remove covering primes one at a time while the remaining set still covers. Each member \(q\) of the resulting irredundant cover has a private exponent. Translating by this exponent gives \(1+f(d_q)\le K\) for every retained prime. Since \(\ell\le 2^{\ell-1}\) for primes \(\ell\), each \(d_q\le 2^{K-1}\).
 
-For \(K\le6\), the possible orders are
-\[
-1,2,3,4,5,6,8,9,10,12,16,18,24,32.
-\]
-Every covering prime divides \(10^m-1\) for at least one listed \(m\). The least common multiple of those numbers has exactly 23 distinct prime divisors, including 3. The prefix would itself have to be one of those primes. For each of the other 22 primes the kernel checks a suffix of length at most three whose value is coprime to the entire common multiple. For example the prefix 1,409 escapes on appending three digits. Periodicity propagates each escape to arbitrarily large lengths. This proves the six-prime exclusion uniformly over all prime prefixes other than 3.
+For \(K\le8\), exactly 28 positive integers satisfy the cost bound \(f(m)\le7\). The largest is 128. Every covering prime must divide the least common multiple of the integers \(10^m-1\) for these orders. This common multiple has 337 decimal digits and exactly 55 distinct prime factors. The largest prime factor is 515217525265213267447869906815873. The Lean checker verifies the factorization using recursive Lucas primality certificates and repeated squaring. The three factors of \(10^{64}+1\) are tabulated in the Cunningham tables. [Cunningham Project](https://homes.cerias.purdue.edu/~ssw/cun/oldp/dir60/up5.pdf), [factorization table](https://furano.uijin.com/math/pdf/20250824.pdf#page=2)
 
-For any fixed \(K\) the same argument bounds every search involved. Put \(B=2^{K-1}\). Each prime in an irredundant cover, including the prefix, is smaller than \(10^B\). All its periods divide \(B!\), so coverage, overlap and private exponents can be tested within one period. If a covered extension is prime, it must equal a member of the cover. Its length is therefore less than \(B\). The submitted reduction splits the remaining finite tests for \(K\ge7\) into partitions and covers with an overlap. Its converse proves their equivalence to the exact finite-covering step. A prime extension for either proposed exceptional prefix remains open. [Exact Lean file](oeis-a232210.R2.H1.R1.lean)
+Every candidate prefix is itself one of those primes. For each of the 54 candidates other than 3, the kernel verifies a suffix of length at most four whose value is coprime to the entire common multiple. Periodicity propagates each escape to arbitrarily large lengths. This proves the eight-prime exclusion uniformly over all prime prefixes other than 3.
 
-Lean 4.33.1 checked the reduction, its converse, the six-prime theorem and the three numerical lower bounds using only propositional extensionality, classical choice, and quotient soundness.
+For any fixed \(K\) the same argument bounds every search involved. Put \(B=2^{K-1}\). Each prime in an irredundant cover, including the prefix, is smaller than \(10^B\). All its periods divide \(B!\), so coverage, overlap and private exponents can be tested within one period. If a covered extension is prime, it must equal a member of the cover. Its length is therefore less than \(B\). The submitted reduction splits the remaining finite tests for \(K\ge9\) into partitions and covers with an overlap. Its converse proves their equivalence to the exact finite-covering step. A prime extension for either proposed exceptional prefix remains open. [Exact Lean file](oeis-a232210.R2.H1.R1.lean)
+
+Lean 4.33.1 checked the reduction, its converse, the eight-prime theorem and the three numerical lower bounds using only propositional extensionality, classical choice, and quotient soundness.
