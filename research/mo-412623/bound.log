@@ -1,0 +1,2 @@
+'OMA.RecamanBounds.bounded_first_division' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.RecamanBounds.bounded_wait' depends on axioms: [propext, Classical.choice, Quot.sound]
