@@ -2,6 +2,7 @@ import OMAReductions.R_mo_491563_R1
 import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.ZMod.Basic
+import Mathlib.Data.Nat.Digits.Defs
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.LinearCombination
@@ -12,7 +13,7 @@ Sun's central-trinomial perfect-power conjecture (MO 491563). For every n≥1,
 (-4)^n T_n ≡ -2(n+1) Catalan(n-1) modulo 27. We obtain the congruence
 from (X-1)^2+3X, nilpotence of 3X, and the central-binomial recurrence.
 Krattenthaler and Müller, arXiv:1308.2856, §10, give a related modulo-27
-generating function. The modulo-three digit criterion is due to Deutsch
+generating function. The binary digit test comes from the expansion of F(X)^2 around F(X²) modulo 4. The modulo-three digit criterion is due to Deutsch
 and Sagan. The result includes the earlier desk subfamily of @zhoubobby.
 Credit: @KishanBagaria.
 Uses: #680693.
@@ -232,27 +233,141 @@ theorem square_residue (n b : ℕ) (hp : 3 ∣ b)
     exact (ZMod.natCast_eq_natCast_iff' D 18 27).mp hD
 
 
+private theorem two_term {R : Type} [CommRing R] (a b : R) (bb : b^2=0) (m : ℕ) :
+    (a+b)^(m+1)=a^(m+1)+(m+1:R)*a^m*b := by
+  induction m with
+  | zero => simp
+  | succ m ih =>
+    rw [pow_succ (a+b), ih]
+    push_cast
+    simp only [pow_succ a]
+    linear_combination (↑m+1)*a^m*bb
+
+private theorem dbl : ((X^2 + X + 1) : (ZMod 4)[X])^2 = expand (ZMod 4) 2 ((X^2 + X + 1) : (ZMod 4)[X]) + 2*(X*((X^2 + X + 1) : (ZMod 4)[X])) := by
+  simp only [map_add,map_pow,expand_X,map_one]
+  ring
+
+private theorem even_center (Q : (ZMod 4)[X]) (k : ℕ) :
+    (expand (ZMod 4) 2 Q * ((X^2 + X + 1) : (ZMod 4)[X])).coeff (2*k+1) = Q.coeff k := by
+  simp only [ mul_add, mul_one, coeff_add]
+  rw [coeff_mul_X_pow', coeff_mul_X, coeff_expand_mul' (by decide : 0<2)]
+  rw [coeff_expand (by decide : 0<2) Q (2*k+1), if_neg (show ¬ 2∣(2*k+1) by omega)]
+  split_ifs with hk
+  · rw [coeff_expand (by decide : 0<2), if_neg (by omega)]; simp
+  · simp
+
+private theorem scaled_two (m : ℕ) :
+    (2:ZMod 4)*((centralTrinomial m):ZMod 4)=2 := by
+  unfold centralTrinomial
+  push_cast
+  rw [mul_sum]
+  rw [sum_eq_single 0]
+  · simp
+  · intro j hj h
+    obtain ⟨c,hc⟩ := Nat.two_dvd_centralBinom_of_one_le (show 0<j by omega)
+    change 2*((m.choose (2*j) : ZMod 4)*(j.centralBinom:ZMod 4))=0
+    rw [hc]; push_cast
+    calc 2*((m.choose (2*j) : ZMod 4)*(2*c)) =
+      4*((m.choose (2*j) : ZMod 4)*c) := by ring
+      _ = 0 := by rw [show (4:ZMod 4)=0 by decide,zero_mul]
+  · simp
+
+private theorem binary_step (m : ℕ) :
+    (centralTrinomial (2*(m+1)):ZMod 4)=(centralTrinomial (m+1):ZMod 4)+2*(m+1) ∧
+    (centralTrinomial (2*(m+1)+1):ZMod 4)=(centralTrinomial (m+1):ZMod 4)+2*(m+1) := by
+  have zero : (2*(X*((X^2 + X + 1) : (ZMod 4)[X])))^2=0 := by
+    rw [mul_pow, show (2:(ZMod 4)[X])^2=4 by ring]
+    change C (4:ZMod 4) * _ = 0
+    rw [show (4:ZMod 4)=0 by decide, map_zero,zero_mul]
+  have pair : ((X^2 + X + 1) : (ZMod 4)[X])^(2*(m+1))=expand (ZMod 4) 2 (((X^2 + X + 1) : (ZMod 4)[X])^(m+1)) +
+       C (2*(m+1):ZMod 4) * (expand (ZMod 4) 2 (((X^2 + X + 1) : (ZMod 4)[X])^m)*((X^2 + X + 1) : (ZMod 4)[X])*X) := by
+    rw [pow_mul,dbl,two_term _ _ zero]
+    simp only [map_pow,map_mul,map_add,map_natCast,map_ofNat,map_one]
+    ring
+  have absorb (Q : (ZMod 4)[X]) : 2*(Q*((X^2 + X + 1) : (ZMod 4)[X])*X)*((X^2 + X + 1) : (ZMod 4)[X]) = 2*(Q*expand (ZMod 4) 2 ((X^2 + X + 1) : (ZMod 4)[X])*X) := by
+    calc 2*(Q*((X^2 + X + 1) : (ZMod 4)[X])*X)*((X^2 + X + 1) : (ZMod 4)[X]) = 2*Q*X*((X^2 + X + 1) : (ZMod 4)[X])^2 := by ring
+         _ = _ := by rw [dbl]; linear_combination (Q*X*(X*((X^2 + X + 1) : (ZMod 4)[X])))*(by change C (4:ZMod 4)=0; rw [show (4:ZMod 4)=0 by decide,map_zero] : (4:(ZMod 4)[X])=0)
+  constructor
+  · rw [← central_as_coeff]
+    rw [pair, coeff_add, coeff_C_mul, coeff_expand_mul' (by decide : 0<2)]
+    rw [show 2*(m+1)=2*m+1+1 by omega, coeff_mul_X, even_center]
+    rw [central_as_coeff, central_as_coeff]
+    linear_combination (↑m+1) * scaled_two m
+  · rw [← central_as_coeff]
+    rw [pow_succ,pair,add_mul,coeff_add,even_center]
+    have e (Q : (ZMod 4)[X]) : C (2*(m+1):ZMod 4) * (Q*((X^2 + X + 1) : (ZMod 4)[X])*X)*((X^2 + X + 1) : (ZMod 4)[X]) =
+        C (2*(m+1):ZMod 4) * ((Q*expand (ZMod 4) 2 ((X^2 + X + 1) : (ZMod 4)[X]))*X) := by
+      rw [map_mul,map_ofNat,map_add,map_natCast,map_one]
+      linear_combination ((m:(ZMod 4)[X])+1)*absorb Q
+    rw [e, ←map_mul, ←pow_succ,coeff_C_mul,coeff_mul_X, coeff_expand_mul' (by decide : 0<2)]
+    rw [central_as_coeff]
+    linear_combination (↑m+1) * scaled_two (m+1)
+
+private theorem twice_bit (a : ℕ) : (2:ZMod 4)*a=2*(a%2:ℕ) := by
+  have h := congrArg (fun t:ℕ => (t:ZMod 4)) (Nat.mod_add_div a 2)
+  push_cast at h
+  calc 2*(a:ZMod 4)=2*((a%2:ℕ)+2*((a/2:ℕ):ZMod 4)) := by rw [h]
+       _ = 2*(a%2:ℕ)+4*((a/2:ℕ):ZMod 4) := by ring
+       _ = _ := by rw [show (4:ZMod 4)=0 by decide,zero_mul,add_zero]
+
+theorem binary_residue (N : ℕ) : (centralTrinomial N : ZMod 4) =
+    1+2*((Nat.digits 2 (N/2)).sum : ℕ) := by
+  induction N using Nat.strong_induction_on with
+  | h N ih =>
+    by_cases hN : N<2
+    · rcases (show N=0 ∨ N=1 by omega) with rfl|rfl <;> decide
+    obtain ⟨m,hm⟩ := Nat.exists_eq_add_one_of_ne_zero (show N/2≠0 by omega)
+    have ih' := ih (m+1) (by omega)
+    obtain ⟨a,b⟩ := binary_step m
+    have value : (centralTrinomial N : ZMod 4)=centralTrinomial (m+1)+2*(m+1) := by
+      rcases (show N=2*(m+1) ∨ N=2*(m+1)+1 by omega) with h|h
+      · simpa only [h] using a
+      · simpa only [h] using b
+    rw [value,hm, Nat.digits_eq_cons_digits_div (by decide : 1<2) (by omega), List.sum_cons, Nat.cast_add,ih']
+    have hbit := twice_bit (m+1)
+    push_cast at hbit
+    linear_combination hbit
+
+theorem binary_square_test {n a : ℕ} (eqn : centralTrinomial n=a^2) :
+    (Nat.digits 2 (n/2)).sum%2=0 := by
+  let s := (Nat.digits 2 (n/2)).sum
+  have res := binary_residue n
+  rw [eqn,Nat.cast_pow] at res
+  have bit := twice_bit s
+  change (a:ZMod 4)^2=1+2*(s:ZMod 4) at res
+  rw [bit] at res
+  by_contra hn
+  have one : s%2=1 := by change ¬s%2=0 at hn; omega
+  rw [one] at res
+  exact (show ∀ u:ZMod 4, u^2≠1+2*(1:ℕ) by decide) _ res
+
 /-- The 3-adic unit branch, identified from the index alone. -/
 def H1 : Prop := ∀ n b e : ℕ, 0<n → 1<e →
-    ¬3∣(n+2)*(n.centralBinom/(n+1)) → centralTrinomial (n+1) ≠ b^e
+    ¬3∣(n+2)*(n.centralBinom/(n+1)) →
+    (Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0) → centralTrinomial (n+1) ≠ b^e
 
 /-- The branch with at least three factors of 3, also identified from the index. -/
 def H2 : Prop := ∀ n b e : ℕ, 0<n → 1<e →
-    27∣(n+2)*(n.centralBinom/(n+1)) → centralTrinomial (n+1) ≠ b^e
+    27∣(n+2)*(n.centralBinom/(n+1)) →
+    (Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0) → centralTrinomial (n+1) ≠ b^e
 
 /-- At exact 3-adic valuation two there is only a normalized square problem.
 The parity-dependent residue discards one of the two unit residues modulo 3. -/
 def H3 : Prop := ∀ n a : ℕ, 0<n →
     ((n+2)*(n.centralBinom/(n+1)))%27 = (if (n+1)%2=0 then 9 else 18) →
-    centralTrinomial (n+1)/9 ≠ a^2
+    (Nat.digits 2 ((n+1)/2)).sum%2=0 → centralTrinomial (n+1)/9 ≠ a^2
 
 theorem main : H1 → H2 → H3 → OMA.R_mo_491563_R1.H1 := by
   intro unit deep square N b e hN he eqn
   obtain ⟨n,rfl⟩ := Nat.exists_eq_succ_of_ne_zero (show N≠0 by omega)
   have hn : 0<n := by omega
+  have binary : Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0 := by
+    rintro ⟨k,rfl⟩
+    apply binary_square_test (a := b^k)
+    simpa only [pow_add,pow_two] using eqn
   by_cases hp : 3∣(n+2)*(n.centralBinom/(n+1))
   · by_cases hd : 27∣(n+2)*(n.centralBinom/(n+1))
-    · exact deep n b e hn he hd eqn
+    · exact deep n b e hn he hd binary eqn
     have three : 3∣b^e := eqn ▸ (exact_test n 3 (by decide)).mpr hp
     have hb : 3∣b := Nat.prime_three.dvd_of_dvd_pow three
     have e2 : e=2 := by
@@ -265,10 +380,10 @@ theorem main : H1 → H2 → H3 → OMA.R_mo_491563_R1.H1 := by
     subst e
     have r := square_residue n b hb hd eqn
     obtain ⟨a,rfl⟩ := hb
-    apply square n a hn r
+    apply square n a hn r (binary (by decide))
     rw [eqn, mul_pow]
     exact Nat.mul_div_cancel_left _ (by decide : 0<9)
 
-  · exact unit n b e hn he hp eqn
+  · exact unit n b e hn he hp binary eqn
 
 end OMA.R_mo_491563_R1_H1_R1
