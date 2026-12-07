@@ -31,3 +31,13 @@ The remaining integers have largest prime divisor at most $y$. With $\sigma=1-1/
 Let $r$ be the largest prime factor of $n$. Off the density-zero square branch,
 $$r^2\le A(n)=C(n)\le r^2\log_2 n.$$
 Thus $\log A(n)/\log n$ and $2\log r/\log n$ differ by $o(1)$. By the Dickman theorem, for every $z>0$ the limiting fraction for which $\log A(n)/\log n\le z$ is $\rho(2/z)$, where $\rho$ is the Dickman function. The usual theorem uses $\log X$ in the denominator for $n\le X$. Removing $n<X/\log X$ has vanishing relative cost and gives $\log n/\log X\to1$ uniformly on the remaining range. Continuity of $\rho$ gives the stated normalization. At $z=1$, $\rho(2)=1-\log 2$. Therefore the increasing steps have density $\log 2$, the decreasing steps have density $1-\log 2$, and equality has density zero. These one-step densities concern uniform initial integers. The distribution along an individual orbit is open. This section and the composite square-cost estimate are written proofs. [Hildebrand and Tenenbaum](https://jtnb.centre-mersenne.org/articles/10.5802/jtnb.101/)
+
+## A direct bound on composite fixed points
+
+At most $1+\lfloor\sqrt{2X}\rfloor$ composite integers $n\le X$ are fixed by $A$. For composite $n$, $C(n)<n^2$. Indeed, combining two factors $u,v\ge2$ increases the sum of their squares when $u,v$ are replaced by $uv$. Consequently a composite fixed point must satisfy $C(n)=n$.
+
+Write $n=mp$ with $p$ its largest prime factor. Two prime factors cannot work since $p^2+q^2>pq$. With three prime factors the equation is $p^2+q^2+r^2=pqr$. If none is 3 the left side is zero modulo 3 and the right side is nonzero. Once one factor is 3 the other two must also be divisible by 3, giving $n=27$. With four prime factors, four odd primes fail by parity, and an odd number of odd prime factors also fails by parity. Two odd primes and two copies of 2 fail modulo 4. Four copies of 2 give $n=16$, for which $A(16)=4$.
+
+In all remaining cases $m$ has $r\ge4$ prime factors $q_i$ with multiplicity. Dividing their sum by their product gives $\sum_i q_i/m\le r/2^{r-1}\le1/2$. Thus $C(m)\le p\sum_i q_i\le pm/2$. From $mp=p^2+C(m)$ it follows that $p\ge m/2$, and therefore $m\le\sqrt{2X}$. For each such $m$, $p$ is the unique possible root on $[m/2,\infty)$ of $p^2-mp+C(m)=0$. This gives the claimed bound, with the extra 1 for 27. A known large composite fixed point illustrates that the count is not confined to 27. [Earlier Pell construction](https://math.stackexchange.com/questions/3568243/interesting-thing-about-sum-of-squares-of-prime-factors-of-27-and-16/3568346)
+
+The finite divisor injection used for the square-cost count is also [kernel-checked](SquareFibers.lean).
