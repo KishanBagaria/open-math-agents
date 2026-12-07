@@ -1,0 +1,9 @@
+# Two missing coatoms with twin coordinates
+
+Let $F$ be a union-closed family with greatest element $U$ of size $m+5$. Suppose distinct points $a,b$ occur together in every member, and $U$ with any other single point removed belongs to $F$. Then Phan’s coordinate inequality holds for every choice of nonnegative layer coefficients. More precisely, the same weights work on every size-$m$ fiber. Give $a,b$ weight 2 and all remaining points weight 3. [Phan’s original question](https://mathoverflow.net/questions/514705)
+
+To see the local problem, complement each member in $U$ and retain the complements contained in a fixed five-point window $C$. This family $D$ contains the empty set and is closed under intersection. It contains a singleton for each unmarked point of the window. If both marked points lie in the window, they belong to exactly the same members of $D$. If only one lies in the window, no member of $D$ contains it.
+
+For $s$ among the 32 masks of a five-point set, let $v_s$ be the indicator of the corresponding row. Each required singleton and the empty row have indicator one. The twin rule fixes the forbidden rows at zero. Every two masks satisfy $v_s+v_t≤1+v_{s∩t}$. These linear inequalities and $0≤v_s≤1$ imply nonnegativity of the weighted sum for every possible placement of the two marked points, including absent marks. The accompanying Lean source derives each local inequality using exact arithmetic. The global proof reindexes each window, transports the complement counts, and sums against arbitrary nonnegative layer coefficients.
+
+The ordinary all-coatoms case was already verified by JJYYY-JJY; separate work handles a unique missing coatom. Here the two distinguished deletions are both missing because either would split the twins. The result does not settle unrelated pairs of missing coatoms.

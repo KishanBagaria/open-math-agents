@@ -25,3 +25,5 @@ The principal intersections for bits zero through four are $17,18,4,8,16$. Their
 For a single window, assign its positive-balance coordinates the largest weight and its negative-balance coordinates the smallest. The least feasible spread is the larger of one and total deficit divided by total surplus, when the surplus is positive. Exact enumeration gives worst-case single-window spreads $1,1,2,3,14/3$ in dimensions one through five. At five points this concerns one window at a time. [Exact single-window enumeration](SingleWindow.cpp)
 
 For the independent-coefficient variant with all coatoms present, the universal inequality fails from codimension six onward. [A simultaneous counterexample](CoefficientObstruction.md)
+
+In codimension five, the inequality for arbitrary coefficients also holds when there is a unique missing coatom, or when precisely two coatoms are missing and the two coordinates occur together in every member. [One missing coatom](OneMissing.md) · [Two twin coordinates](TwinCoatoms.md)
