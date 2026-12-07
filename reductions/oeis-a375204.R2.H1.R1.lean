@@ -502,16 +502,35 @@ theorem seven_short (n : ℕ) (lo : 3<n) (nod : ¬4∣n)
   short_of_prime_rotation non_diagonal_prime n lo nod hr
 
 /-- Primitive remaining multiples of three, after descent through the square nine. -/
-def H1 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → ¬9∣n → (n%15=3 ∨ n%15=12) → (n%7≠3 ∧ n%7≠5 ∧ n%7≠6) → 6*(a n).toNat^2≤n
+def H1 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → ¬9∣n → (n%15=3 ∨ n%15=12) → (n%7≠3 ∧ n%7≠5 ∧ n%7≠6) → (∃ b : ℤ, (n:ℤ) ≡ b*b [ZMOD 23]) → 6*(a n).toNat^2≤n
 
 /-- The remaining indices congruent to one modulo three have a nonsquare residue modulo five. -/
-def H2 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → (n%15=7 ∨ n%15=13) → (n%7≠3 ∧ n%7≠5 ∧ n%7≠6) → 6*(a n).toNat^2≤n
+def H2 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → (n%15=7 ∨ n%15=13) → (n%7≠3 ∧ n%7≠5 ∧ n%7≠6) → (∃ b : ℤ, (n:ℤ) ≡ b*b [ZMOD 23]) → 6*(a n).toNat^2≤n
 
-theorem main : H1 → H2 → OMA.R_oeis_a375204_R2.H1 := by
-  intro base one n
+/-- Exact exceptions in all eleven nonsquare residue classes modulo 23. -/
+def H3 : Prop := ∀ n : ℕ, (∀ b : ℤ, ¬ (n:ℤ) ≡ b*b [ZMOD 23]) →
+    (n<6*(a n).toNat^2 ↔ ∃ j : ℕ, n=22*4^j ∨ n=43*4^j)
+
+theorem nonsquare_short (classified : H3) (n : ℕ) (big : 753<n) (h4 : ¬4∣n)
+    (non : ∀ b : ℤ, ¬ (n:ℤ) ≡ b*b [ZMOD 23]) : 6*(a n).toNat^2≤n := by
+  by_contra! bad
+  obtain ⟨j,eq⟩ := (classified n non).mp bad
+  cases j with
+  | zero => simp at eq; omega
+  | succ j =>
+    apply h4
+    rcases eq with rfl|rfl
+    · exact ⟨22*4^j, by ring⟩
+    · exact ⟨43*4^j, by ring⟩
+
+theorem main : H1 → H2 → H3 → OMA.R_oeis_a375204_R2.H1 := by
+  intro base one classified n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hn h4
+    by_cases non : ∀ b : ℤ, ¬ (n:ℤ) ≡ b*b [ZMOD 23]
+    · exact nonsquare_short classified n hn h4 non
+    push Not at non
     by_cases r7 : n%7=3 ∨ n%7=5 ∨ n%7=6
     · exact seven_short n (by omega) h4 r7
     by_cases g : n%3=2 ∨ n%5≠2 ∧ n%5≠3
@@ -522,8 +541,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a375204_R2.H1 := by
         by_cases hk : 753<k
         · exact nine_propagation _ (ih k (by omega) hk (by omega))
         · exact finite_nine k (by omega) (by omega) (by omega) (by omega)
-      · exact base n hn h4 d res (by omega)
-    · exact one n hn h4 (by omega) (by omega)
+      · exact base n hn h4 d res (by omega) non
+    · exact one n hn h4 (by omega) (by omega) non
 
 
 end OMA.R_oeis_a375204_R2_H1_R1
