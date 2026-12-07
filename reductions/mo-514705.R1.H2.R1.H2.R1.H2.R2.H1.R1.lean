@@ -3,6 +3,7 @@ import Mathlib.Data.Finset.Powerset
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
+import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
 import Mathlib.Tactic.Ring
 import Mathlib.Data.Fintype.Card
 import Mathlib.Data.Finset.Max
@@ -18,8 +19,10 @@ and the other coordinates weight 3. The five-point incidence inequalities
 below hold on the linear relaxation of intersection closure and are checked
 from their displayed premises. The pair is fixed across all rank-m supports.
 This yields the weighted coordinate inequality for arbitrary nonnegative layer
-coefficients. The residual cases have exactly two, or at least three, missing
-coatoms.
+coefficients. For multiplicative weights, seven present coatoms forced by
+other coordinates also suffice, by swapping the largest-weight forced point
+into a product. The residual cases have exactly two or three missing coatoms,
+or at least four missing coatoms and at most six forced present coatoms.
 -/
 
 namespace OMA.FivePartner
@@ -1729,6 +1732,219 @@ theorem one_missing_coordinate
 
 end OMA.FiveTransport
 
+
+namespace OMA.SevenSinks
+open Finset OMA.FiveTransport
+variable {α : Type} [DecidableEq α]
+
+/--Cardinal costs for exchanging a member of the seven-point set with the forced point. -/
+theorem local_bound (D : Finset (Finset α)) (W S : Finset α) (a b : α)
+    (size : W.card=5) (sinks : S.card=7) (aW : a∈W) (aS : a∉S) (bS : b∈S)
+    (empty : ∅∈D) (sing : ∀ j∈S,{j}∈D) (force : ∀X∈D,a∈X → b∈X) :
+    (if b∈W then -((S \ W).card:ℤ) else ((S ∩ W).card:ℤ)) ≤ (((D.filter (· ⊆ W)).card:ℤ)-2*(((D.filter (· ⊆ W)).filter (a∈·)).card:ℤ)) := by
+  let trace (E : Finset (Finset α)) (C : Finset α) := E.filter (· ⊆ C)
+  let score (E : Finset (Finset α)) (i : α) := (E.card:ℤ)-2*((E.filter (i∈·)).card:ℤ)
+  change _ ≤ score (trace D W) a
+  classical
+  let L := trace D W
+  let hi := L.filter (a∈·)
+  let lo := L.filter (a∉·)
+  have htot : hi.card + lo.card=L.card := card_filter_add_card_filter_not (fun A => a∈A)
+  have sc : score L a = (lo.card:ℤ)-(hi.card:ℤ) := by
+    change (L.card:ℤ)-2*(hi.card:ℤ)=_
+    omega
+  have ca : 1+(S∩W).card≤lo.card := by
+    let N := (S∩W).image (fun j => ({j}:Finset α))
+    have zero : (∅:Finset α)∉N := by simp [N]
+    have inj : Function.Injective (fun j:α => ({j}:Finset α)) := by intro j k h;simpa using h
+    have c : (insert ∅ N).card=1+(S∩W).card := by
+      rw [card_insert_of_notMem zero,show N.card=(S∩W).card from card_image_of_injective _ inj,Nat.add_comm]
+    rw [←c]
+    apply card_le_card
+    intro A h
+    rcases mem_insert.mp h with rfl|h
+    · exact mem_filter.mpr ⟨mem_filter.mpr ⟨empty,empty_subset _⟩,notMem_empty _⟩
+    · obtain ⟨j,hj,rfl⟩ := mem_image.mp h
+      obtain ⟨jS,jW⟩ := mem_inter.mp hj
+      exact mem_filter.mpr ⟨mem_filter.mpr ⟨sing j jS,singleton_subset_iff.mpr jW⟩,
+        fun eq => aS (mem_singleton.mp eq ▸ jS)⟩
+  change _ ≤ score L a
+  rw [sc]
+  by_cases bw : b∈W
+  · rw [if_pos bw]
+    have ab : a≠b := fun eq => aS (eq ▸ bS)
+    let K : Finset α := {a,b}
+    have kW : K⊆W := insert_subset_iff.mpr ⟨aW,singleton_subset_iff.mpr bw⟩
+    have tw : K.card=2 := by simp [K,ab]
+    have kk (X) (hx : X∈hi) : K⊆X := by
+      obtain ⟨hL,ax⟩ := mem_filter.mp hx
+      have xD := (mem_filter.mp hL).1
+      exact insert_subset_iff.mpr ⟨ax,singleton_subset_iff.mpr (force X xD ax)⟩
+    have bound : hi.card≤((W\K).powerset).card := by
+      apply card_le_card_of_injOn (fun X => X\K)
+      · intro X hx
+        exact mem_powerset.mpr (sdiff_subset_sdiff_left K ((mem_filter.mp (mem_filter.mp hx).1).2))
+      · intro X hx Y hy eq
+        change X\K=Y\K at eq
+        rw [← union_sdiff_of_subset (kk X hx),← union_sdiff_of_subset (kk Y hy),eq]
+    rw [card_powerset,card_sdiff_of_subset kW,size,tw] at bound
+    have part := card_sdiff_add_card_inter S W
+    omega
+  · rw [if_neg bw]
+    have zero : hi=∅ := by
+      apply eq_empty_iff_forall_notMem.mpr
+      intro X hx
+      obtain ⟨xl,ax⟩ := mem_filter.mp hx
+      obtain ⟨xd,xw⟩ := mem_filter.mp xl
+      exact bw (xw (force _ xd ax))
+    rw [zero,card_empty,Nat.cast_zero,sub_zero]
+    omega
+
+theorem swap_mass (U : Finset α) (m : ℕ) (a b j : α) (ab : a≠b) (bU : b∈U)
+    (x : α→ℝ) (hx : ∀ k,0≤x k) (less : x j≤x b) :
+    (∑ B∈(U.powersetCard m).filter (fun B => a∉B ∧ j∈B ∧ b∉B), ∏i∈B,x i) ≤
+      ∑ B∈(U.powersetCard m).filter (fun B => a∉B ∧ b∈B ∧ j∉B), ∏i∈B,x i := by
+  classical
+  by_cases same : j=b
+  · subst j;simp
+  let L := (U.powersetCard m).filter (fun B => a∉B ∧ j∈B ∧ b∉B)
+  let R := (U.powersetCard m).filter (fun B => a∉B ∧ b∈B ∧ j∉B)
+  let f (B : Finset α) := insert b (B.erase j)
+  have props (B) (h : B∈L) : B⊆U ∧ B.card=m ∧ a∉B ∧ j∈B ∧ b∉B :=
+    ⟨(mem_powersetCard.mp (mem_filter.mp h).1).1,(mem_powersetCard.mp (mem_filter.mp h).1).2,(mem_filter.mp h).2⟩
+  have recover (B) (h : B∈L) : insert j ((f B).erase b)=B := by
+    obtain ⟨_,_,_,hj,hb⟩ := props _ h
+    have hb' : b∉B.erase j := fun y => hb (mem_of_mem_erase y)
+    simp [f,hb',hj]
+  have inj : Set.InjOn f ↑L := by
+    intro B hb C hc eq
+    rw [←recover B hb,←recover C hc,eq]
+  have sub : L.image f ⊆ R := by
+    intro C hC
+    obtain ⟨B,hB,rfl⟩ := mem_image.mp hC
+    obtain ⟨bu,bs,ba,bj,bb⟩ := props _ hB
+    have hb' : b∉B.erase j := fun y => bb (mem_of_mem_erase y)
+    refine mem_filter.mpr ⟨mem_powersetCard.mpr ⟨insert_subset_iff.mpr ⟨bU,(erase_subset _ _).trans bu⟩,?_⟩,?_⟩
+    · change (insert b (B.erase j)).card=m
+      rw [card_insert_of_notMem hb',card_erase_of_mem bj]
+      have := card_pos.mpr ⟨j,bj⟩;omega
+    · exact ⟨fun ha => (mem_insert.mp ha).elim ab (fun y => ba (mem_of_mem_erase y)),mem_insert_self _ _,
+        fun hj => (mem_insert.mp hj).elim same (notMem_erase j B)⟩
+  have mono (B) (hB : B∈L) : (∏i∈B,x i) ≤ ∏i∈f B,x i := by
+    obtain ⟨_,_,_,bj,bb⟩ := props _ hB
+    have hb' : b∉B.erase j := fun y => bb (mem_of_mem_erase y)
+    change (∏ i∈B,x i) ≤ ∏ i∈insert b (B.erase j),x i
+    rw [prod_insert hb']
+    calc _ = x j * ∏i∈B.erase j,x i := (mul_prod_erase B x bj).symm
+         _ ≤ _ := mul_le_mul_of_nonneg_right less (prod_nonneg (fun i _ => hx i))
+  calc
+    _ ≤ ∑ B∈L,∏i∈f B,x i := sum_le_sum mono
+    _ = ∑ C∈L.image f,∏i∈C,x i := (sum_image (f:=fun C : Finset α => ∏ i∈C,x i) inj).symm
+    _ ≤ _ := sum_le_sum_of_subset_of_nonneg sub (fun C _ _ => prod_nonneg (fun i _ => hx i))
+
+theorem flow (U S : Finset α) (m : ℕ) (a b : α) (ab : a≠b) (bU : b∈U)
+    (x : α→ℝ) (hx : ∀k,0≤x k) (great : ∀j∈S,x j≤x b) :
+    0 ≤ ∑ B∈(U.powersetCard m).filter (a ∉ ·), (∏i∈B,x i)*
+      (if b∈B then ((S\B).card:ℝ) else -((S∩B).card:ℝ)) := by
+  classical
+  let Q := (U.powersetCard m).filter (a∉·)
+  let w (B : Finset α) := ∏ i∈B,x i
+  let pos (j : α) (B : Finset α) : ℝ := if b∈B ∧ j∉B then w B else 0
+  let neg (j : α) (B : Finset α) : ℝ := if j∈B ∧ b∉B then w B else 0
+  have marg (j) (jS : j∈S) : (∑ B∈Q,neg j B) ≤ ∑ B∈Q,pos j B := by
+    dsimp only [pos,neg]
+    rw [← sum_filter,← sum_filter]
+    simp only [Q,filter_filter]
+    apply swap_mass U m a b j ab bU x hx (great j jS)
+  have point (B : Finset α) : (∑ j∈S,(pos j B-neg j B))=
+      w B*(if b∈B then ((S\B).card:ℝ) else -((S∩B).card:ℝ)) := by
+    by_cases bB : b∈B
+    · simp only [pos,neg,bB,true_and,not_true_eq_false,and_false,if_false,sub_zero,if_true]
+      rw [←sum_filter]
+      simp [mul_comm, filter_notMem_eq_sdiff]
+    · simp only [pos,neg,bB,false_and,not_false_eq_true,and_true,if_false,zero_sub]
+      rw [sum_neg_distrib,←sum_filter]
+      simp [mul_comm,filter_mem_eq_inter]
+  have all := sum_le_sum marg
+  rw [sum_comm, sum_comm (s:=S)] at all
+  change 0 ≤ ∑ B∈Q, w B*(if b∈B then ((S\B).card:ℝ) else -((S∩B).card:ℝ))
+  simp_rw [← point]
+  simp only [sum_sub_distrib]
+  linarith
+
+/--Seven distinct present coatoms, each with a different forcing coordinate,
+suffice for Phan's original product inequality in codimension five. The forcing
+coordinates need not be pairwise distinct as a hypothesis. -/
+theorem seven_coatoms (U : Finset α) (F : Finset (Finset α)) (hsub : ∀A∈F,A⊆U)
+    (top : U∈F) (m : ℕ) (size : U.card=m+5) (S : Finset α) (sU : S⊆U)
+    (seven : S.card=7) (coat : ∀b∈S,U.erase b∈F)
+    (links : ∀b∈S,∃a∈U,a≠b ∧ ∀X∈F,a∉X → b∉X)
+    (x : α→ℝ) (hx : ∀i,0≤x i) :
+    ∃ k∈U, (∑ A∈F.filter (k∉·), ∑ B∈A.powersetCard m, ∏i∈B,x i) ≤
+      ∑ A∈F.filter (k∈·), ∑ B∈(A.erase k).powersetCard m, ∏ i∈B,x i := by
+  let balance (G : Finset (Finset α)) (C : Finset α) (i : α) :=
+    ((G.filter (C⊆·)).card:ℤ)-2*((G.filter (fun X => C⊆X ∧ i∉X)).card:ℤ)
+  let complementFamily (V : Finset α) (G : Finset (Finset α)) := G.image (fun A => V \ A)
+  let trace (E : Finset (Finset α)) (C : Finset α) := E.filter (· ⊆ C)
+  let score (E : Finset (Finset α)) (i : α) := (E.card:ℤ)-2*((E.filter (i∈·)).card:ℤ)
+  classical
+  have ne : S.Nonempty := card_pos.mp (by omega)
+  obtain ⟨b,bS,great⟩ := S.exists_max_image x ne
+  obtain ⟨a,aU,ab,link⟩ := links b bS
+  have bU := sU bS
+  let D := complementFamily U F
+  have sing (j) (jS : j∈S) : {j}∈D := by
+    refine mem_image.mpr ⟨U.erase j,coat j jS,?_⟩
+    ext i
+    by_cases ij : i=j
+    · subst i;simp [sU jS]
+    · simp [ij]
+  have force (X) (hX : X∈D) (ha : a∈X) : b∈X := by
+    obtain ⟨Y,hY,rfl⟩ := mem_image.mp hX
+    exact mem_sdiff.mpr ⟨bU,link _ hY (mem_sdiff.mp ha).2⟩
+  have aS : a∉S := fun ha => ab (mem_singleton.mp (force {a} (sing a ha) (mem_singleton_self a))).symm
+  let w (B : Finset α) := ∏ i∈B,x i
+  let Q := (U.powersetCard m).filter (a∉·)
+  have est (B) (hB : B∈Q) :
+      (if b∈B then ((S\B).card:ℝ) else -((S∩B).card:ℝ)) ≤ (balance F B a : ℝ) := by
+    obtain ⟨hB,aB⟩ := mem_filter.mp hB
+    obtain ⟨sub,sz⟩ := mem_powersetCard.mp hB
+    have z : (U\B).card=5 := by rw [card_sdiff_of_subset sub,size,sz];omega
+    have h := local_bound D (U\B) S a b z seven (mem_sdiff.mpr ⟨aU,aB⟩) aS bS
+      (complement_empty top) sing force
+    change _ ≤ score (trace (complementFamily U F) (U\B)) a at h
+    have cs : score (trace (complementFamily U F) (U\B)) a=balance F B a :=
+      complement_score hsub sub aU
+    rw [cs] at h
+    have l : S\(U\B)=S∩B := by
+      ext i
+      simp only [mem_sdiff,mem_inter]
+      constructor
+      · rintro ⟨is,hn⟩
+        exact ⟨is,by by_contra n;exact hn ⟨sU is,n⟩⟩
+      · rintro ⟨is,ib⟩
+        exact ⟨is,fun h => h.2 ib⟩
+    have r : S∩(U\B)=S\B := by
+      ext i
+      simp only [mem_sdiff,mem_inter]
+      exact ⟨fun h => ⟨h.1,h.2.2⟩,fun h => ⟨h.1,sU h.1,h.2⟩⟩
+    rw [l,r] at h
+    by_cases bb : b∈B <;> simp [bU,bb] at h ⊢ <;> exact_mod_cast h
+  refine ⟨a,aU,sub_nonneg.mp ?_⟩
+  rw [point_excess F hsub m w a]
+  have ft : ∑ B∈U.powersetCard m, w B*(if a∈B then 0 else (balance F B a:ℝ)) =
+      ∑ B∈Q, w B*(balance F B a:ℝ) := by
+    dsimp only [Q]
+    rw [sum_filter]
+    apply sum_congr rfl
+    intro B _
+    by_cases ha : a∈B <;> simp [ha]
+  rw [ft]
+  exact (flow U S m a b ab bU x hx great).trans
+    (sum_le_sum (fun B hB => mul_le_mul_of_nonneg_left (est B hB) (prod_nonneg (fun i _ => hx i))))
+
+end OMA.SevenSinks
+
 namespace OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2_H1_R1
 open Finset
 
@@ -1745,21 +1961,43 @@ def H1 : Prop :=
 def H2 : Prop :=
   ∀ (n m : ℕ) (F : Finset (Finset (Fin n))) (x : Fin n → ℝ),
     0 < m →
-    (∃ U ∈ F, U.card = m + 5 ∧ (∀ A ∈ F, A ⊆ U) ∧ 3 ≤ (U.filter (fun i => U.erase i ∉ F)).card) →
+    (∃ U ∈ F, U.card = m + 5 ∧ (∀ A ∈ F, A ⊆ U) ∧ 4 ≤ (U.filter (fun i => U.erase i ∉ F)).card ∧
+      (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card ≤ 6) →
     (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) →
     (∀ A ∈ F, A.Nonempty → 3 ≤ A.card) → (∀ i, 0 ≤ x i) →
     ∃ k : Fin n,
       (∑ A ∈ F.filter (k ∉ ·), ∑ B ∈ A.powersetCard m, ∏ i ∈ B, x i) ≤
         ∑ A ∈ F.filter (k ∈ ·), ∑ B ∈ (A.erase k).powersetCard m, ∏ i ∈ B, x i
 
-theorem main : H1 → H2 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.H1 := by
-  intro two three n m F x hm hU closed small hx
+def H3 : Prop :=
+  ∀ (n m : ℕ) (F : Finset (Finset (Fin n))) (x : Fin n → ℝ),
+    0 < m →
+    (∃ U ∈ F, U.card = m + 5 ∧ (∀ A ∈ F, A ⊆ U) ∧ (U.filter (fun i => U.erase i ∉ F)).card = 3) →
+    (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) →
+    (∀ A ∈ F, A.Nonempty → 3 ≤ A.card) → (∀ i, 0 ≤ x i) →
+    ∃ k : Fin n,
+      (∑ A ∈ F.filter (k ∉ ·), ∑ B ∈ A.powersetCard m, ∏ i ∈ B, x i) ≤
+        ∑ A ∈ F.filter (k ∈ ·), ∑ B ∈ (A.erase k).powersetCard m, ∏ i ∈ B, x i
+
+theorem main : H1 → H2 → H3 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.H1 := by
+  intro two four three n m F x hm hU closed small hx
   obtain ⟨U,top,size,sub,a,aU,miss⟩ := hU
   let holes := U.filter (fun i => U.erase i ∉ F)
   have aH : a ∈ holes := mem_filter.mpr ⟨aU,miss⟩
   by_cases htwo : holes.card=2
   · exact two n m F x hm ⟨U,top,size,sub,htwo⟩ closed small hx
-  by_cases hthree : 3≤holes.card
+  by_cases hfour : 4≤holes.card
+  · classical
+    let sinks := U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)
+    by_cases many : 7 ≤ sinks.card
+    · obtain ⟨S,hS,sz⟩ := exists_subset_card_eq many
+      obtain ⟨k,_,bound⟩ := OMA.SevenSinks.seven_coatoms U F sub top m size S
+        (hS.trans (filter_subset _ _)) sz
+        (fun b hb => (mem_filter.mp (hS hb)).2.1)
+        (fun b hb => (mem_filter.mp (hS hb)).2.2) x hx
+      exact ⟨k,bound⟩
+    · exact four n m F x hm ⟨U,top,size,sub,hfour,show sinks.card ≤ 6 by omega⟩ closed small hx
+  by_cases hthree : holes.card=3
   · exact three n m F x hm ⟨U,top,size,sub,hthree⟩ closed small hx
   have unique := card_le_one.mp (show holes.card≤1 by omega)
   have others (k) (hk : k∈U) (ne : k≠a) : U.erase k∈F := by
