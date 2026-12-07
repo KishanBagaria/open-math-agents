@@ -26,6 +26,8 @@ v_B=(3,3,5),\qquad v_A=(2,3,3).
 $$
 Consequently, without ordering or positivity restrictions, **every** integral representation of a bad $n$ is a unit multiple modulo 529 of some signed permutation of one of these axes.
 
+A second check replays all 1,334 residue cases from a compact certificate. Every excluded branch supplies nonnegative integer multipliers of inequalities already established on that branch. For 3,885 branches their sum contradicts the norm bound by Cauchy–Schwarz. The remaining branch gives a positive lower bound for the zero linear form. The replay verifies the multipliers and the eligibility of each rotation directly. Run `python3 replay_dual23.py` in the directory containing the linked files. [Replay script](replay_dual23.py) · [Compressed certificate](axis23-dag.json.gz) · [Certificate generator](dual_dag23.py)
+
 ## Propagation along one axis
 
 Fix any representation $x$ and use signed permutations to arrange $x\equiv\lambda v\bmod529$ with $v=v_A$ or $v_B$ and $\lambda$ a unit. Take $T=M/23$ with the corresponding numerator

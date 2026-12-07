@@ -1,0 +1,3 @@
+(1, 1, 17) surviving lifts [(1, 1, 178)]
+(1, 13, 13) surviving lifts [(1, 266, 266)]
+Checked all 1334 roots, including every branch rule, dual weight, and premise membership.
