@@ -1,0 +1,12 @@
+F2 all A,B (including noncommuting), literal quadruples=6078976
+F2 literal commuting dim6=6528 dim8=336 dim10=588 dim18=4 pairs=7456 weighted=2154496
+F2 literal all dim3=133056 dim4=92736 dim5=26880 dim6=6528 dim8=2352 dim10=588 dim18=4 pairs=262144 weighted=6078976
+F2 first matrices=512 orbits=14
+commuting rank dim6=6528 dim8=336 dim10=588 dim18=4 pairs=7456 weighted=2154496
+all rank dim3=133056 dim4=92736 dim5=26880 dim6=6528 dim8=2352 dim10=588 dim18=4 pairs=262144 weighted=6078976
+predicted dim6=6528 dim8=336 dim10=588 dim18=4 pairs=7456 weighted=2154496
+F3 first matrices=19683 orbits=39
+commuting rank dim6=786024 dim8=11232 dim10=12168 dim18=9 pairs=809433 weighted=4851997281
+all rank dim3=311755392 dim4=66718080 dim5=8002800 dim6=786024 dim8=146016 dim10=12168 dim18=9 pairs=387420489 weighted=21502555569
+predicted dim6=786024 dim8=11232 dim10=12168 dim18=9 pairs=809433 weighted=4851997281
+All strata agree.

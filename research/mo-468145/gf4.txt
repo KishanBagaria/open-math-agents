@@ -1,0 +1,5 @@
+dimension 6 pairs 22679040
+dimension 8 pairs 120960
+dimension 10 pairs 105840
+dimension 18 pairs 16
+pairs 22905856 quadruples 1311313494016
