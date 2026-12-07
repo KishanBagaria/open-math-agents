@@ -1,0 +1,13 @@
+# Recognizing commuting coefficients by the dimension of a Manin fiber
+
+Let \(A,B\) be \(n\)-by-\(n\) matrices over a field \(K\). Suppose a nonzero coefficient pair \((u,v)\in K^2\) gives a cyclic matrix \(T=uA+vB\). Thus for some \(w\in K^n\) the vectors \(w,Tw,\ldots,T^{n-1}w\) form a basis. The space of ordered pairs \((C,D)\) satisfying the Manin equations
+\[
+[A,C]=[B,D]=0,\qquad [A,D]=[C,B]
+\]
+has dimension exactly \(2n\) if \(A,B\) commute, and strictly less than \(2n\) otherwise. In the commuting case the space equals \(Z(T)\times Z(T)\) in its original coordinates, giving \(q^{2n}\) points over a finite field of order \(q\). [Chervov’s original point-count question](https://mathoverflow.net/questions/468145)
+
+**Commuting coefficients.** Evaluation at \(w\) identifies \(Z(T)\) with \(K^n\). An operator commuting with \(T\) is determined by its value on \(w\). If that value is \(\sum_i c_i T^iw\), then the operator is \(\sum_i c_iT^i\). In particular \(Z(T)\) is commutative. For a compatible pair write \(U=uC+vD\). Expanding the bracket gives \([T,U]=0\). Both \(A,B\) lie in \(Z(T)\), hence \([A,U]=[B,U]=0\). The first and the second Manin equations now give \(v[A,D]=u[B,C]=0\). The mixed equation gives \([A,D]=-[B,C]\), so both brackets vanish. Thus \(C,D\in Z(T)\). Conversely every pair there satisfies the three equations.
+
+**Noncommuting coefficients.** First suppose \(A\) is cyclic with cyclic vector \(w\). Evaluation \((C,D)\mapsto(Cw,Dw)\) is injective on the fiber. Indeed, \(Cw=0\) implies \(C=0\) since \([A,C]=0\). The mixed equation then gives \([A,D]=0\), so \(Dw=0\) implies \(D=0\). If evaluation were surjective, a preimage of \((0,Aw)\) would have \(C=0\) and \(D=A\), contradicting \([B,D]=0\). Consequently the dimension is strictly less than \(2n\). For general \(T\) with \(u\ne0\), the map \((C,D)\mapsto(uC+vD,D)\) injects the fiber into that for \((T,B)\). The identity \([T,B]=u[A,B]\) shows that the transformed coefficients still fail to commute. Swapping the two coefficients and both unknowns handles \(v\ne0\).
+
+The standalone Lean source checks these assertions in arbitrary dimension and characteristic, for a cyclic member defined over the ground field. Its four axiom audits report only `propext`, `Classical.choice`, and `Quot.sound`. Replay from the workspace root with `python3 work/a329733-interval/check.py work/run-1527-known/CyclicManin.lean`. Evaluation identifies the centralizer of a cyclic matrix with polynomials in that matrix by a classical argument. [Background on cyclic centralizers](https://doi.org/10.1007/s00285-024-02112-w)

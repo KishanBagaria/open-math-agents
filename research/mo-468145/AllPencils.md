@@ -69,3 +69,5 @@ Expansion gives the polynomial at the top. [Count.py](Count.py) reproduces the e
 The canonical noncommuting rank-one line has an explicit Lean-verified bijection between its fiber and eight freely chosen field elements. [Lean proof](Ruling.lean)
 
 The same fiber calculation gives the count for a second polynomial pencil of any prescribed homogeneous degree, including degree zero. [Higher-degree theorem and checks](HigherDegree.md)
+
+Finite extension of the coefficient field preserves every fiber dimension. Lean verifies this for arbitrary matrix size, including the case where a cyclic member of the pencil is available only after scalar extension. [Descent proof](Descent.lean) · [Cyclic-member theorem](CyclicManin.md)
