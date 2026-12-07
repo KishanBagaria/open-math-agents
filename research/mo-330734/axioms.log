@@ -1,0 +1,8 @@
+'OMA.R_mo_330734_R2_H2_R1.color_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.small_subsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.independent_edge_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.powerset_ranks' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.short_counts_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.color_local_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.local_of_independence_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mo_330734_R2_H2_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
