@@ -23,7 +23,9 @@ coefficients. For multiplicative weights, seven present coatoms forced by
 other coordinates also suffice, by swapping the largest-weight forced point
 into a product. The residual cases have exactly two or three missing coatoms,
 or at least four missing coatoms and either one or two through six forced
-present coatoms.  The one-target regime forms a separate finite-window problem.
+present coatoms. In the larger regime each coordinate forces at most two other
+coordinates, and a three-point support consists of mutually forcing twins.
+The one-target regime forms a separate finite-window problem.
 When there are no forced present coatoms, a sufficiently large maximal core is
 pointwise good. Otherwise the active points partition into disjoint atoms.
 Counting one representative per atom reduces each window to the
@@ -2713,6 +2715,108 @@ theorem no_forced_coatom (U : Finset α) (F : Finset (Finset α)) (m : ℕ)
 
 end OMA.ZeroSinks
 
+namespace OMA.ZeroSinks
+open Finset OMA.FiveTransport
+variable {α : Type} [DecidableEq α]
+theorem forced_support (U : Finset α) (D : Finset (Finset α)) (sub : ∀X∈D,X⊆U)
+    (bot : ∅∈D) (meet : ∀X∈D,∀Y∈D,X∩Y∈D) :
+    (∃i∈U,∀W:Finset α,W.card=5 → 0≤(fun (E : Finset (Finset α)) (i : α) => (E.card:ℤ)-2*(((fun (E : Finset (Finset α)) (i : α) => E.filter (i∈·)) E i).card:ℤ)) ((fun (E : Finset (Finset α)) (C : Finset α) => E.filter (·⊆C)) D W) i) ∨
+      ∀i∈U, let A:=U.filter (fun j=>∀X∈D,i∈X→j∈X)
+            A.card≤3 ∧ (3≤A.card → ∀j∈A,∀X∈D,j∈X→i∈X) := by
+  classical
+  let column (E : Finset (Finset α)) (i : α) := E.filter (i∈·)
+  let trace (E : Finset (Finset α)) (C : Finset α) := E.filter (·⊆C)
+  let score (E : Finset (Finset α)) (i : α) := (E.card:ℤ)-2*((column E i).card:ℤ)
+  let principal (D : Finset (Finset α)) (a : α) := (if h : (column D a).Nonempty then Classical.choose ((column D a).exists_min_image Finset.card h) else {a})
+  change (∃i∈U,∀W:Finset α,W.card=5 → 0≤score (trace D W) i) ∨
+        ∀i∈U, let A:=U.filter (fun j=>∀X∈D,i∈X→j∈X)
+              A.card≤3 ∧ (3≤A.card → ∀j∈A,∀X∈D,j∈X→i∈X)
+  by_cases ready:∃i∈U,∀W:Finset α,W.card=5 → 0≤score (trace D W) i
+  · exact Or.inl ready
+  right
+  have full (i) (iu:i∈U): ∃X∈D,i∈X := by
+    by_contra! abs
+    apply ready;refine ⟨i,iu,fun W _=>?_⟩
+    have none: column (trace D W) i=∅ := eq_empty_iff_forall_notMem.mpr
+      (fun X h=>abs X (mem_filter.mp (mem_filter.mp h).1).1 (mem_filter.mp h).2)
+    simp [score,none]
+  let K:=principal D
+  have self (i):i∈K i:=(properties D meet i).1
+  have real (i) (iu:i∈U): K i∈D := by
+    obtain ⟨X,hX,ix⟩:=full i iu;exact ((properties D meet i).2 X hX ix).1
+  have least (X) (xd:X∈D) (i) (ix:i∈X) : K i⊆X := ((properties D meet i).2 _ xd ix).2
+  intro i iu
+  have eq : U.filter (fun j=>∀X∈D,i∈X→j∈X)=K i := by
+    ext j;constructor
+    · intro h;exact (mem_filter.mp h).2 _ (real _ iu) (self _)
+    · intro h;exact mem_filter.mpr ⟨sub _ (real _ iu) h,fun X xd ix =>least _ xd _ ix h⟩
+  dsimp only;rw [eq]
+  let C:=U.filter (fun j=>K i⊆K j)
+  obtain ⟨z,hz,mx⟩:=C.exists_max_image (fun a=>(K a).card) ⟨i,mem_filter.mpr ⟨iu,Subset.rfl⟩⟩
+  obtain ⟨zu,iz⟩:=mem_filter.mp hz
+  have bound (j) (ju:j∈U) (incl:K z⊆K j) : K j=K z :=
+    (eq_of_subset_of_card_le incl (mx j (mem_filter.mpr ⟨ju,iz.trans incl⟩))).symm
+  have no : ¬(4≤(K z).card ∨ 3≤(K z).card ∧ ∃Y∈D,Y.Nonempty ∧ Y⊂K z) :=
+    fun h=>ready ⟨z,zu,maximal_core_score D meet bot z (fun X xd j jx=>bound j (sub _ xd jx)) h⟩
+  have izc:=card_le_card iz
+  constructor
+  · by_contra! large;exact no (Or.inl (by omega))
+  · intro three j jk X xd jx
+    by_contra absent
+    have jd:=real j (sub _ (real _ iu) jk)
+    have jz:K j⊂K z:=ssubset_of_subset_of_ne ((least _ (real _ iu) _ jk).trans iz)
+      (fun e=>absent (least _ xd _ jx (e ▸ iz (self i))))
+    exact no (Or.inr ⟨by omega,K j,jd,⟨j,self j⟩,jz⟩)
+
+theorem forcing_forest_alternative (U : Finset α) (F : Finset (Finset α)) (m:ℕ)
+    (size:U.card=m+5) (top:U∈F) (sub:∀X∈F,X⊆U) (union:∀X∈F,∀Y∈F,X∪Y∈F) :
+  (∃i∈U,∀ c:Finset α→ℝ,(∀B,0≤c B) →
+    (∑X∈F.filter (i∉·),∑B∈X.powersetCard m,c B) ≤
+    ∑X∈F.filter (i∈·),∑B∈(X.erase i).powersetCard m,c B) ∨
+  (∀i∈U,let A:=U.filter (fun j=>∀X∈F,i∉X→j∉X)
+        A.card≤3 ∧ (3≤A.card → ∀j∈A,∀X∈F,j∉X→i∉X)) := by
+  classical
+  let column (E : Finset (Finset α)) (i : α) := E.filter (i∈·)
+  let trace (E : Finset (Finset α)) (C : Finset α) := E.filter (·⊆C)
+  let score (E : Finset (Finset α)) (i : α) := (E.card:ℤ)-2*((column E i).card:ℤ)
+  let balance (F : Finset (Finset α)) (B : Finset α) (k : α) := ((F.filter (B⊆·)).card:ℤ)-2*((F.filter (fun A => B⊆A ∧ k∉A)).card:ℤ)
+  let complementFamily (U : Finset α) (F : Finset (Finset α)) := F.image (fun A => U \ A)
+  let D:=complementFamily U F
+  have du (X) (xd:X∈D): X⊆U:=by obtain ⟨A,_,rfl⟩:=mem_image.mp xd;exact sdiff_subset
+  rcases forced_support U D du (complement_empty top) (complement_closed union) with ⟨i,iu,win⟩|shape
+  · left;refine ⟨i,iu,?_⟩;intro c hc
+    have nonneg (B) (hb:B∈U.powersetCard m) : 0≤((if i∈B then 0 else balance F B i):ℤ) := by
+      split <;> rename_i ib
+      · exact le_rfl
+      · obtain ⟨bu,bc⟩:=mem_powersetCard.mp hb
+        rw [←show score (trace (complementFamily U F) (U\B)) i=balance F B i from complement_score sub bu iu]
+        exact win _ (by rw [card_sdiff_of_subset bu,size,bc];omega)
+    apply sub_nonneg.mp
+    rw [point_excess F sub m c i]
+    apply sum_nonneg;intro B hb
+    apply mul_nonneg (hc B)
+    by_cases ib:i∈B
+    · simp [ib]
+    · have v:=nonneg B hb;rw [if_neg ib] at v ⊢
+      change 0≤(balance F B i:ℝ)
+      exact_mod_cast v
+  · right
+    have flip (i j) (iu:i∈U) (ju:j∈U) : (∀X∈D,i∈X→j∈X) ↔ (∀X∈F,i∉X→j∉X) := by
+      constructor
+      · intro h X xd ix
+        exact (mem_sdiff.mp (h (U\X) (mem_image.mpr ⟨_,xd,rfl⟩) (mem_sdiff.mpr ⟨iu,ix⟩))).2
+      · intro h X xd ix;obtain ⟨A,aF,rfl⟩:=mem_image.mp xd
+        exact mem_sdiff.mpr ⟨ju,h _ aF (mem_sdiff.mp ix).2⟩
+    intro i iu
+    have eq : U.filter (fun j=>∀X∈D,i∈X→j∈X)=U.filter (fun j=>∀X∈F,i∉X→j∉X) :=
+      filter_congr (fun j ju=>flip i j iu ju)
+    have ht:=shape i iu
+    dsimp only at ht ⊢
+    rw [eq] at ht
+    exact ⟨ht.1,fun n j hj=>(flip j i (mem_filter.mp hj).1 iu).mp (ht.2 n j hj)⟩
+
+end OMA.ZeroSinks
+
 namespace OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2_H1_R1
 open Finset
 
@@ -2732,6 +2836,8 @@ def H2 : Prop :=
     (∃ U ∈ F, U.card = m + 5 ∧ (∀ A ∈ F, A ⊆ U) ∧ 4 ≤ (U.filter (fun i => U.erase i ∉ F)).card ∧
       2 ≤ (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card ∧
       (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card ≤ 6 ∧
+      (∀ a ∈ U, let A := U.filter (fun j => ∀ X ∈ F, a ∉ X → j ∉ X)
+                A.card ≤ 3 ∧ (3 ≤ A.card → ∀ j ∈ A, ∀ X ∈ F, j ∉ X → a ∉ X)) ∧
       ∀ a ∈ U, ∀ b ∈ U, a ≠ b → (∀ X ∈ F, a ∉ X → b ∉ X) →
         ((U.erase a).filter (fun i => x i ≤ x b)).card +
         4 * ((U.erase a).filter (fun i => x i ≤ x b ∧ U.erase i ∈ F)).card ≤ 31) →
@@ -2802,8 +2908,17 @@ theorem main : H1 → H2 → H3 → H4 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.
         obtain ⟨i,good⟩ := one n m F x hm
           ⟨U,top,size,sub,hfour,show sinks.card=1 by omega⟩ closed small hx
         exact (bad i).not_ge good
+      rcases OMA.ZeroSinks.forcing_forest_alternative U F m size top sub closed with
+        ⟨i,_,allCoefficients⟩ | forest
+      · exact (bad i).not_ge (allCoefficients (fun B => ∏ j ∈ B, x j)
+          (fun _ => prod_nonneg (fun j _ => hx j)))
       obtain ⟨i,good⟩ := four n m F x hm
-        ⟨U,top,size,sub,hfour,several,show sinks.card ≤ 6 by omega,ranks⟩ closed small hx
+        ⟨U,top,size,sub,hfour,several,show sinks.card ≤ 6 by omega,(by
+          intro i iu
+          let P (A : Finset (Fin n)) := A.card ≤ 3 ∧
+            (3 ≤ A.card → ∀ j ∈ A, ∀ X ∈ F, j ∉ X → i ∉ X)
+          have move (s t : Finset (Fin n)) (e:s=t) (h:P s) : P t := e ▸ h
+          exact move _ _ (by ext j; simp only [mem_filter]) (forest i iu)),ranks⟩ closed small hx
       exact (bad i).not_ge good
   by_cases hthree : holes.card=3
   · exact three n m F x hm ⟨U,top,size,sub,hthree⟩ closed small hx
