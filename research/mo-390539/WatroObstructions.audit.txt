@@ -1,0 +1,6 @@
+'ModularRange.integer_image_lower' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModularRange.circle_coloring' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModularRange.circle_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModularRange.no_perfect_sums' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModularRange.punctured_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'ModularRange.arbitrarily_large_nonadditive_orders' depends on axioms: [propext, Classical.choice, Quot.sound]
