@@ -7,7 +7,9 @@ import Mathlib.Tactic.IntervalCases
 The small-window portion of Schoenfield's table in OEIS A023189 is equivalent to
 both orientations of prime triplets (A022004 and A022005) and the case 6 of
 Polignac's conjecture. A single fixed six-offset constellation drawn from the
-prime septuplet A022009 suffices for all three residual hypotheses.
+prime septuplet A022009 suffices for all three residual hypotheses. The two
+optimal witnesses are the previously tabulated gap strings A078952 and A078961;
+their congruences are recorded there by Amiram Eldar (February 2025).
 -/
 
 namespace OMA.R_oeis_a023189_R1_H2_R1
@@ -234,34 +236,33 @@ theorem of_five_forms
 
 set_option maxRecDepth 4096 in
 set_option maxHeartbeats 4000000 in
-/-- Minimal diameter of a single interval witnessing the three prime-pattern
-conditions. The variables l, r, g are the
-three starting offsets. The gap condition is required only on its interior. -/
-theorem minimum_diameter (n l r g width : ℕ)
-    (hl : l+6 ≤ width) (hr : r+6 ≤ width) (hg : g+6 ≤ width)
+/-- Every optimal interval has one of two reflected five-prime shapes. -/
+theorem equality_cases (n l r g : ℕ)
+    (hl : l+6 ≤ 16) (hr : r+6 ≤ 16) (hg : g+6 ≤ 16)
     (hp : ∀ i ∈ [l,l+2,l+6,r,r+4,r+6,g,g+6], (n+i).Prime)
-    (hgap : ∀ i, g < i → i < g+6 → ¬(n+i).Prime) : 16 ≤ width := by
-  by_contra! ht
-  let L : Fin 10 := ⟨l, by omega⟩
-  let R : Fin 10 := ⟨r, by omega⟩
-  let G : Fin 10 := ⟨g, by omega⟩
+    (hgap : ∀ i, g < i → i < g+6 → ¬(n+i).Prime) :
+    (l = 4 ∧ r = 0 ∧ g = 10 ∧ (n%30 = 7 ∨ n%30 = 13)) ∨
+    (l = 10 ∧ r = 6 ∧ g = 0 ∧ (n%30 = 1 ∨ n%30 = 7)) := by
+  let L : Fin 11 := ⟨l, by omega⟩
+  let R : Fin 11 := ⟨r, by omega⟩
+  let G : Fin 11 := ⟨g, by omega⟩
   by_cases hn : 5 < n
   swap
   · let N : Fin 6 := ⟨n, by omega⟩
-    have low : ∀ z : Fin 6, ∀ a : Fin 10, ¬((z.val+a.val).Prime ∧
+    have low : ∀ z : Fin 6, ∀ a : Fin 11, ¬((z.val+a.val).Prime ∧
         (z.val+(a.val+6)).Prime ∧ ∀ k : Fin 5, ¬(z.val+(a.val+k.val+1)).Prime) := by decide
+    exfalso
     apply low N G
     refine ⟨hp g (by simp),hp (g+6) (by simp),?_⟩
     intro k
     exact hgap (g+k.val+1) (by omega) (by omega)
   let Z : Fin 30 := ⟨n%30, Nat.mod_lt _ (by decide)⟩
-  have cert : ∀ z : Fin 30, ∀ x y a : Fin 10,
+  have cert : ∀ z : Fin 30, ∀ x y a : Fin 11,
       ([x.val,x.val+2,x.val+6,y.val,y.val+4,y.val+6,a.val,a.val+6].all
-        (fun i => decide ((z.val+i).Coprime 30 ∧ ¬(a.val < i ∧ i < a.val+6)))) = false := by
+        (fun i => decide ((z.val+i).Coprime 30 ∧ ¬(a.val < i ∧ i < a.val+6)))) = true →
+      (x.val = 4 ∧ y.val = 0 ∧ a.val = 10 ∧ (z.val = 7 ∨ z.val = 13)) ∨
+      (x.val = 10 ∧ y.val = 6 ∧ a.val = 0 ∧ (z.val = 1 ∨ z.val = 7)) := by
     decide
-  have hc := cert Z L R G
-  change ([l,l+2,l+6,r,r+4,r+6,g,g+6].all
-    fun i => decide ((n%30+i).Coprime 30 ∧ ¬(g < i ∧ i < g+6))) = false at hc
   have hall : ([l,l+2,l+6,r,r+4,r+6,g,g+6].all
     fun i => decide ((n%30+i).Coprime 30 ∧ ¬(g < i ∧ i < g+6))) = true := by
     apply List.all_eq_true.mpr
@@ -279,8 +280,17 @@ theorem minimum_diameter (n l r g width : ℕ)
         · exact (Nat.not_dvd_of_pos_of_lt (by decide : 0 < 5) (by omega : 5 < n+i)) h5
     have he : n%30+i ≡ n+i [MOD 30] := (Nat.mod_modEq _ _).add_right _
     exact ⟨he.gcd_eq.trans cop, fun ⟨h1,h2⟩ => hgap i h1 h2 p⟩
-  rw [hall] at hc
-  cases hc
+  exact cert Z L R G hall
+
+/-- Minimal diameter of a single interval witnessing the three prime-pattern
+conditions. The variables l, r, g are the
+three starting offsets. The gap condition is required only on its interior. -/
+theorem minimum_diameter (n l r g width : ℕ)
+    (hl : l+6 ≤ width) (hr : r+6 ≤ width) (hg : g+6 ≤ width)
+    (hp : ∀ i ∈ [l,l+2,l+6,r,r+4,r+6,g,g+6], (n+i).Prime)
+    (hgap : ∀ i, g < i → i < g+6 → ¬(n+i).Prime) : 16 ≤ width := by
+  by_contra! ht
+  rcases equality_cases n l r g (by omega) (by omega) (by omega) hp hgap with h | h <;> omega
 
 set_option maxHeartbeats 400000 in
 /-- Five distinct positive positions are needed, even before congruence
