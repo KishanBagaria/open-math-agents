@@ -10,7 +10,7 @@ Given a positive integer `y`, find the first positive `d` with `yd < 10ᵈ`. Suc
 
 There is a second division predecessor precisely when `y(d+1) ≥ 10ᵈ`, and it equals `y(d+1)`. Indeed `y(d+1) < 10^(d+1)`. For every `e ≥ d+2`, the bound `ye < 10^(e−1)` follows by induction since the right side grows tenfold. Smaller lengths fail by minimality. A multiplication predecessor must solve `x D(x) = y` with `D(x) ∤ x`. The function `x ↦ x D(x)` is strictly increasing, giving at most one additional predecessor.
 
-For `5 ≤ y ≤ 9`, take the strict division predecessor `2y`. For `y ≥ 10` the first digit length above is already at least 2. Iterating this backward construction proves the assertion about arbitrary runs. In particular every periodic orbit containing a value at least 5 has an infinite basin.
+For `5 ≤ y ≤ 9`, take the strict division predecessor `2y`. For `y ≥ 10` the first digit length above is already at least 2. Iterating this backward construction proves the assertion about arbitrary runs. For each of 1, 2, 3 and 4, the only positive integer that can ever reach it is the target itself. Thus a positive target has an infinite backward orbit exactly when it is at least 5. In particular every periodic orbit containing a value at least 5 has an infinite basin. [Lean proof of the classification](Basins.lean)
 
 ## An unbounded family where all three predecessors occur
 
