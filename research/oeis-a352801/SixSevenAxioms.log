@@ -1,0 +1,5 @@
+'OMA.R_oeis_a352801_R1_H2_R1.sixth_deletion_exact' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.PuncturedPolarity.seventh_upper_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a352801_R1_H2_R1.seventh_deletion_two' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a352801_R1_H2_R1.seventh_deletion_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a352801_R1_H2_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]

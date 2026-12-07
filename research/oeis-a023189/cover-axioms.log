@@ -1,0 +1,4 @@
+'OMA.PrimePatternProjection.all_widths_iff_widest' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.PrimePatternProjection.five_necessary_and_sufficient' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.PrimePatternProjection.eight_optimal_families' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.PrimePatternProjection.minimum_cover_size' depends on axioms: [propext, Classical.choice, Quot.sound]

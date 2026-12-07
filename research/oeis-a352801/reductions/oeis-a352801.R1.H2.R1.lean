@@ -1,11 +1,26 @@
 import OMAReductions.R_oeis_a352801_R1
+import Mathlib.Data.Fintype.Option
+import Mathlib.Data.Fintype.Sum
+import Mathlib.Data.Fintype.Prod
+import Mathlib.FieldTheory.Finite.GaloisField
+import Mathlib.Algebra.CharP.Two
 
 /-!
-Five deletions from a prime-power projective-plane order.
+Symmetric extremizers for five and six deletions, and bounds at seven deletions.
 
 This file proves the exact unrestricted and symmetric maximum for every prime
 power q at order q²+q−4. It also proves the upper bound for all integer q≥2,
 and a symmetric construction for every principal deletion count h≤q+2.
+
+The six-deletion formula is proved for every prime power, with the
+one-incidence Fano exception at q=3. The seven-deletion bounds differ
+by at most one incidence at every prime power, and coincide for
+all powers of two q≥2. LDJAI supplied the six-point lower construction
+over all finite fields, six-deletion exactness for q≥61, and seven-deletion
+exactness for powers of two q≥128. The signed-coordinate projective plane
+lemmas are adapted from the merged Apache-2.0 proof in PR 40107.
+The upper estimates here use mixed tangents and local deficit counts.
+The seven-point witness works over fields of odd characteristic as well.
 
 Prior work: LDJAI proved the four-deletion theorem and symmetry at h≤4 in
 project PRs 18138 and 40107 (A072567); those cases provide prerequisites here.
@@ -3086,11 +3101,2545 @@ theorem fifth_deletion_exact (q n : ℕ) (hp : IsPrimePow q) (hn : n+4=q*(q+1)) 
   have := fifth_upper_all hq hn S hs
   omega
 
+end OMA.R_oeis_a352801_R1_H2_R1
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+private theorem sixth_plain_tangent (d q : ℕ) : 2*q*d ≤ d*d-d+q*(q+1) := by
+  by_cases hd : d = 0
+  · simp [hd]
+  have h : d ≤ d*d := by nlinarith
+  have he := Nat.sub_add_cancel h
+  by_cases hq : d ≤ q
+  · nlinarith [Nat.sub_add_cancel hq, Nat.zero_le ((q-d)*(q-d+1))]
+  · obtain ⟨k,hk⟩ := Nat.exists_eq_add_of_le (show q+1≤d by omega)
+    subst d
+    nlinarith [Nat.zero_le (k*k)]
+
+/-- An arbitrary pair of integer tangents, choosing the lower one on B. -/
+theorem sixth_mixed {n a b : ℕ} (ba : b≤a) (A B : Finset (Fin n)) (S : Finset (Fin n × Fin n))
+    (hs : RectFree S) :
+    2*a*(∑ i∈A,(univ.filter fun j => (i,j)∈S).card) + a*(a+1)*B.card ≤
+    A.card*A.card-A.card+n*(a*(a+1))+b*(b+1)*B.card+2*(a-b)*(∑ j∈B,(A.filter fun i => (i,j)∈S).card) := by
+  classical
+  let C := fun j : Fin n => A.filter (fun i => (i,j)∈S)
+  have paths : (∑ j : Fin n, (C j).offDiag.card) ≤ A.offDiag.card := by
+    rw [← card_sigma]
+    apply card_le_card_of_injOn (fun p => p.2)
+    · intro p hp
+      obtain ⟨_,hx⟩ := mem_sigma.mp hp
+      have h := mem_offDiag.mp hx
+      exact mem_offDiag.mpr ⟨(mem_filter.mp h.1).1,(mem_filter.mp h.2.1).1,h.2.2⟩
+    · rintro ⟨j,i,k⟩ hj ⟨l,a,b⟩ hl he
+      change (i,k)=(a,b) at he
+      cases he
+      have u := mem_offDiag.mp (mem_sigma.mp hj).2
+      have v := mem_offDiag.mp (mem_sigma.mp hl).2
+      have jl : j=l := by
+        by_contra hh
+        exact hs i k j l u.2.2 hh ⟨(mem_filter.mp u.1).2,(mem_filter.mp v.1).2,
+              (mem_filter.mp u.2.1).2,(mem_filter.mp v.2.1).2⟩
+      subst l
+      rfl
+  have total : (∑ j : Fin n,(C j).card) =
+      ∑ i ∈ A, ((univ : Finset (Fin n)).filter (fun j => (i,j)∈S)).card := by
+    have hh (U : Finset (Fin n)) (f : Fin n → Prop) [DecidablePred f] :
+        (U.filter f).card = ∑ a ∈ U, if f a then 1 else 0 := by
+      simpa only [Nat.cast_id] using (Finset.natCast_card_filter (R:=ℕ) f U)
+    simp only [C,hh]
+    rw [sum_comm]
+  have tg (j : Fin n) : 2*a*(C j).card + (if j∈B then a*(a+1) else 0) ≤
+      (C j).offDiag.card+a*(a+1) + (if j∈B then b*(b+1) else 0) +
+      2*(a-b)*(if j∈B then (C j).card else 0) := by
+    rw [offDiag_card]
+    by_cases h : j∈B
+    · simp only [if_pos h]
+      have eq := Nat.sub_add_cancel ba
+      nlinarith only [sixth_plain_tangent (C j).card b,congrArg (fun x => x*(C j).card) eq]
+    · simpa only [if_neg h, mul_zero,add_zero] using sixth_plain_tangent (C j).card a
+  have ht := sum_le_sum (s:=univ) (fun j _ => tg j)
+  simp only [sum_add_distrib,←mul_sum,total,sum_ite_mem,univ_inter,sum_const,
+    card_univ,Fintype.card_fin,smul_eq_mul] at ht
+  rw [offDiag_card] at paths
+  change _ ≤ _ + _ + _ + 2*(a-b)*(∑ j∈B,(C j).card)
+  rw [Nat.mul_comm (a*(a+1)) B.card,Nat.mul_comm (b*(b+1)) B.card]
+  nlinarith only [ht,paths]
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+theorem sixth_defect_edges {n q : ℕ} (hq : 5≤q) (hn : n+5=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) (A B : Finset (Fin n))
+    (ha : ∀ i∈A, q<(univ.filter fun j => (i,j)∈S).card)
+    (hb : ∀ j∈B, q<(univ.filter fun i => (i,j)∈S).card) :
+    (∑ j ∈ B,(A.filter fun i => (i,j)∈S).card) ≤
+      (q-5)*B.card + (q-1)*(∑ i : Fin n,(q-(univ.filter fun j => (i,j)∈S).card)) := by
+  classical
+  let R := fun i : Fin n => univ.filter (fun j : Fin n => (i,j)∈S)
+  let C := fun j : Fin n => univ.filter (fun i : Fin n => (i,j)∈S)
+  let e := fun i => q-(R i).card
+  have localBound (j) (hj : j∈B) : (A.filter fun i => (i,j)∈S).card ≤ q-5+∑ i∈C j,e i := by
+    have near := neighborhood_deficits_local S hs (by omega : 1≤q) A ha j
+    have dh := hb j hj
+    have h := Nat.mul_le_mul_left (q-1) (show q+1≤_ from dh)
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hq
+    have N : n=k*k+11*k+25 := by nlinarith only [hn]
+    have N1 : n-1=k*k+11*k+24 := by omega
+    have qm1 : 5+k-1=k+4 := by omega
+    have qm4 : 5+k-5=k := by omega
+    rw [qm1,N1] at near
+    rw [qm1] at h
+    rw [qm4]
+    change _ + _ ≤ _ + ∑ i∈C j,e i at near
+    nlinarith only [near,h]
+  have loss : (∑ j ∈ B,∑ i ∈ C j,e i) ≤ (q-1)*(∑ i,e i) := by
+    calc
+      _ ≤ ∑ j : Fin n,∑ i ∈ C j,e i := sum_le_sum_of_subset (subset_univ B)
+      _ = ∑ i : Fin n,(R i).card*e i := by
+        dsimp [C]
+        simp_rw [sum_filter]
+        rw [sum_comm]
+        apply sum_congr rfl
+        intro i _
+        rw [← sum_filter]
+        simp [R]
+      _ ≤ ∑ i : Fin n,(q-1)*e i := sum_le_sum fun i _ => by
+        by_cases d : (R i).card < q
+        · exact Nat.mul_le_mul_right _ (by omega)
+        · have : e i=0 := Nat.sub_eq_zero_of_le (by omega)
+          simp [this]
+      _ = _ := (mul_sum ..).symm
+  have bound := sum_le_sum localBound
+  simp only [sum_add_distrib,sum_const,smul_eq_mul] at bound
+  rw [Nat.mul_comm (q-5)]
+  exact bound.trans (Nat.add_le_add_left loss _)
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- The two selected rectangles and the pair of tangents needed at each
+small or medium order. Every witness is checked by kernel arithmetic. -/
+theorem six_numeric_cases {q n H : ℕ} (lo : 5≤q) (hi : q≤60) (hn : n+5=q*(q+1))
+    (hH : H+5*q=q*q+6) : ∃ k t b d u v : ℕ,
+    k≤n-(q+2) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+    b+(n-(q+2)-k)*d+(q+2)+(n-1)<q*n+H ∧
+    H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) ∧
+    ∀ delta : Fin u, ∃ selector : Fin 3,
+      let D : ℕ := delta
+      let a := if selector=0 then q-4 else q-3
+      let b' := if selector=2 then a-2 else a-1
+      b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-5) ≤ a*(a+1) ∧
+      (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+        (b'*(b'+1)+2*(a-b')*(q-5))*(H+D)+2*(a-b')*((q-1)*D)
+      < 2*a*((q+1)*(H+D))+a*(a+1)*(H+D) := by
+  interval_cases q
+  · have nn : n=25 := by omega
+    have hh : H=6 := by omega
+    rw [nn,hh]
+    exact ⟨10,2,58,5,5,2,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=37 := by omega
+    have hh : H=12 := by omega
+    rw [nn,hh]
+    exact ⟨17,3,117,6,6,3,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=51 := by omega
+    have hh : H=20 := by omega
+    rw [nn,hh]
+    exact ⟨27,4,212,7,7,4,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=67 := by omega
+    have hh : H=30 := by omega
+    rw [nn,hh]
+    exact ⟨34,4,305,8,8,5,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=85 := by omega
+    have hh : H=42 := by omega
+    rw [nn,hh]
+    exact ⟨46,5,459,9,10,6,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=105 := by omega
+    have hh : H=56 := by omega
+    rw [nn,hh]
+    exact ⟨60,6,659,10,8,6,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=127 := by omega
+    have hh : H=72 := by omega
+    rw [nn,hh]
+    exact ⟨76,7,911,11,8,7,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=151 := by omega
+    have hh : H=90 := by omega
+    rw [nn,hh]
+    exact ⟨94,8,1221,12,8,8,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=177 := by omega
+    have hh : H=110 := by omega
+    rw [nn,hh]
+    exact ⟨114,9,1595,13,9,9,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=205 := by omega
+    have hh : H=132 := by omega
+    rw [nn,hh]
+    exact ⟨137,10,2053,14,9,10,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=235 := by omega
+    have hh : H=156 := by omega
+    rw [nn,hh]
+    exact ⟨157,10,2511,15,10,11,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=267 := by omega
+    have hh : H=182 := by omega
+    rw [nn,hh]
+    exact ⟨181,11,3076,16,10,12,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=301 := by omega
+    have hh : H=210 := by omega
+    rw [nn,hh]
+    exact ⟨209,12,3761,17,11,13,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=337 := by omega
+    have hh : H=240 := by omega
+    rw [nn,hh]
+    exact ⟨238,13,4521,18,11,14,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=375 := by omega
+    have hh : H=272 := by omega
+    rw [nn,hh]
+    exact ⟨269,14,5379,19,12,15,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=415 := by omega
+    have hh : H=306 := by omega
+    rw [nn,hh]
+    exact ⟨303,15,6362,20,12,16,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=457 := by omega
+    have hh : H=342 := by omega
+    rw [nn,hh]
+    exact ⟨338,16,7435,21,13,17,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=501 := by omega
+    have hh : H=380 := by omega
+    rw [nn,hh]
+    exact ⟨376,17,8647,22,13,18,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=547 := by omega
+    have hh : H=420 := by omega
+    rw [nn,hh]
+    exact ⟨415,18,9959,23,14,19,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=595 := by omega
+    have hh : H=462 := by omega
+    rw [nn,hh]
+    exact ⟨457,19,11424,24,15,20,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=645 := by omega
+    have hh : H=506 := by omega
+    rw [nn,hh]
+    exact ⟨500,20,12999,25,11,20,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=697 := by omega
+    have hh : H=552 := by omega
+    rw [nn,hh]
+    exact ⟨546,21,14741,26,10,21,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=751 := by omega
+    have hh : H=600 := by omega
+    rw [nn,hh]
+    exact ⟨593,22,16603,27,9,22,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=807 := by omega
+    have hh : H=650 := by omega
+    rw [nn,hh]
+    exact ⟨643,23,18646,28,8,23,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=865 := by omega
+    have hh : H=702 := by omega
+    rw [nn,hh]
+    exact ⟨694,24,20819,29,8,24,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=925 := by omega
+    have hh : H=756 := by omega
+    rw [nn,hh]
+    exact ⟨748,25,23187,30,8,25,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=987 := by omega
+    have hh : H=812 := by omega
+    rw [nn,hh]
+    exact ⟨803,26,25695,31,8,26,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1051 := by omega
+    have hh : H=870 := by omega
+    rw [nn,hh]
+    exact ⟨861,27,28412,32,7,27,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1117 := by omega
+    have hh : H=930 := by omega
+    rw [nn,hh]
+    exact ⟨920,28,31279,33,7,28,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1185 := by omega
+    have hh : H=992 := by omega
+    rw [nn,hh]
+    exact ⟨982,29,34369,34,7,29,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1255 := by omega
+    have hh : H=1056 := by omega
+    rw [nn,hh]
+    exact ⟨1046,30,37654,35,7,30,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1327 := by omega
+    have hh : H=1122 := by omega
+    rw [nn,hh]
+    exact ⟨1106,30,40921,36,7,31,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1401 := by omega
+    have hh : H=1190 := by omega
+    rw [nn,hh]
+    exact ⟨1171,31,44497,37,7,32,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1477 := by omega
+    have hh : H=1260 := by omega
+    rw [nn,hh]
+    exact ⟨1239,32,48320,38,7,33,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1555 := by omega
+    have hh : H=1332 := by omega
+    rw [nn,hh]
+    exact ⟨1310,33,52399,39,6,34,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1635 := by omega
+    have hh : H=1406 := by omega
+    rw [nn,hh]
+    exact ⟨1382,34,56661,40,6,35,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1717 := by omega
+    have hh : H=1482 := by omega
+    rw [nn,hh]
+    exact ⟨1457,35,61193,41,6,36,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1801 := by omega
+    have hh : H=1560 := by omega
+    rw [nn,hh]
+    exact ⟨1533,36,65918,42,6,37,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1887 := by omega
+    have hh : H=1640 := by omega
+    rw [nn,hh]
+    exact ⟨1612,37,70927,43,6,38,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1975 := by omega
+    have hh : H=1722 := by omega
+    rw [nn,hh]
+    exact ⟨1693,38,76184,44,6,39,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2065 := by omega
+    have hh : H=1806 := by omega
+    rw [nn,hh]
+    exact ⟨1775,39,81649,45,6,40,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2157 := by omega
+    have hh : H=1892 := by omega
+    rw [nn,hh]
+    exact ⟨1860,40,87419,46,6,41,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2251 := by omega
+    have hh : H=1980 := by omega
+    rw [nn,hh]
+    exact ⟨1947,41,93455,47,6,42,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2347 := by omega
+    have hh : H=2070 := by omega
+    rw [nn,hh]
+    exact ⟨2036,42,99763,48,6,43,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2445 := by omega
+    have hh : H=2162 := by omega
+    rw [nn,hh]
+    exact ⟨2126,43,106299,49,6,44,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2545 := by omega
+    have hh : H=2256 := by omega
+    rw [nn,hh]
+    exact ⟨2219,44,113168,50,6,45,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2647 := by omega
+    have hh : H=2352 := by omega
+    rw [nn,hh]
+    exact ⟨2314,45,120327,51,6,46,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2751 := by omega
+    have hh : H=2450 := by omega
+    rw [nn,hh]
+    exact ⟨2411,46,127782,52,6,47,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2857 := by omega
+    have hh : H=2550 := by omega
+    rw [nn,hh]
+    exact ⟨2510,47,135539,53,6,48,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2965 := by omega
+    have hh : H=2652 := by omega
+    rw [nn,hh]
+    exact ⟨2611,48,143604,54,6,49,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3075 := by omega
+    have hh : H=2756 := by omega
+    rw [nn,hh]
+    exact ⟨2714,49,151983,55,6,50,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3187 := by omega
+    have hh : H=2862 := by omega
+    rw [nn,hh]
+    exact ⟨2819,50,160682,56,6,51,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3301 := by omega
+    have hh : H=2970 := by omega
+    rw [nn,hh]
+    exact ⟨2926,51,169707,57,6,52,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3417 := by omega
+    have hh : H=3080 := by omega
+    rw [nn,hh]
+    exact ⟨3034,52,179005,58,6,53,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3535 := by omega
+    have hh : H=3192 := by omega
+    rw [nn,hh]
+    exact ⟨3145,53,188699,59,6,54,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3655 := by omega
+    have hh : H=3306 := by omega
+    rw [nn,hh]
+    exact ⟨3258,54,198737,60,6,55,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- LDJAI previously established the six-deletion upper bound for q≥61.
+The two-tangent certificate below connects that range with the finite cases. -/
+theorem six_large_parameters {q n H : ℕ} (lo : 61≤q) (hn : n+5=q*(q+1))
+    (hH : H+5*q=q*q+6) : ∃ k t b d u v : ℕ,
+    k≤n-(q+2) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+    b+(n-(q+2)-k)*d+(q+2)+(n-1)<q*n+H ∧
+    H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) ∧
+    ∀ delta : Fin u, ∃ selector : Fin 3,
+      let D : ℕ := delta
+      let a := if selector=0 then q-4 else q-3
+      let b' := if selector=2 then a-2 else a-1
+      b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-5) ≤ a*(a+1) ∧
+      (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+        (b'*(b'+1)+2*(a-b')*(q-5))*(H+D)+2*(a-b')*((q-1)*D)
+      < 2*a*((q+1)*(H+D))+a*(a+1)*(H+D) := by
+  obtain ⟨x,rfl⟩ := Nat.exists_eq_add_of_le lo
+  have nn : n=x*x+123*x+3777 := by nlinarith only [hn]
+  have hh : H=x*x+117*x+3422 := by nlinarith only [hH]
+  let k := H+4
+  let b := (61+x)*k+(H+3)
+  let v := 56+x
+  refine ⟨k,v,b,61+x,5,v,?_,?_,?_,?_,?_,?_,?_⟩
+  · dsimp [k]; omega
+  · have square : k*k-k=k*(H+3) := by
+      dsimp [k]
+      rw [show (H+4)*(H+4)=(H+4)*(H+3)+(H+4) by ring, Nat.add_sub_cancel]
+    have n1 : n-1=x*x+123*x+3776 := by omega
+    rw [square,n1]
+    dsimp [k,v,b]
+    rw [hh]
+    nlinarith
+  · dsimp [k,b]; nlinarith
+  · have rem : n-(61+x+2)-k=5*x+288 := by dsimp [k]; omega
+    have n1 : n-1=x*x+123*x+3776 := by omega
+    rw [rem,n1]
+    dsimp [k,b]
+    rw [hh,nn]
+    nlinarith
+  · omega
+  · have square : (H+5)*(H+5)-(H+5)=(H+5)*(H+4) := by
+      rw [show (H+5)*(H+5)=(H+5)*(H+4)+(H+5) by ring, Nat.add_sub_cancel]
+    rw [square,hh,nn]
+    dsimp [v]
+    nlinarith
+  · rintro ⟨D,hD⟩
+    refine ⟨0,?_⟩
+    have qm4 : 61+x-4=x+57 := by omega
+    have qm5 : 61+x-5=x+56 := by omega
+    have bm : x+57-1=x+56 := by omega
+    have delta : x+57-(x+56)=1 := by omega
+    have delta2 : 61+x-1=x+60 := by omega
+    simp only [if_true,show (0 : Fin 3)≠2 by decide,if_false,qm4,qm5,bm,delta,delta2]
+    refine ⟨by omega,?_,?_⟩
+    · nlinarith
+    · have pos : 1≤ H+D := by omega
+      have eq := Nat.sub_add_cancel (Nat.le_mul_self (H+D))
+      rw [hh] at eq ⊢
+      rw [nn]
+      interval_cases D <;> nlinarith only [eq,Nat.zero_le x]
+
+theorem six_all_parameters {q n H : ℕ} (lo : 5≤q) (hn : n+5=q*(q+1))
+    (hH : H+5*q=q*q+6) : ∃ k t b d u v : ℕ,
+    k≤n-(q+2) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+    b+(n-(q+2)-k)*d+(q+2)+(n-1)<q*n+H ∧
+    H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) ∧
+    ∀ delta : Fin u, ∃ selector : Fin 3,
+      let D : ℕ := delta
+      let a := if selector=0 then q-4 else q-3
+      let b' := if selector=2 then a-2 else a-1
+      b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-5) ≤ a*(a+1) ∧
+      (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+        (b'*(b'+1)+2*(a-b')*(q-5))*(H+D)+2*(a-b')*((q-1)*D)
+      < 2*a*((q+1)*(H+D))+a*(a+1)*(H+D) := by
+  by_cases hi : q≤60
+  · exact six_numeric_cases lo hi hn hH
+  · exact six_large_parameters (by omega) hn hH
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+private theorem six_row_cap {q n H : ℕ} (lo : 5≤q) (hn : n+5=q*(q+1))
+    (hH : H+5*q=q*q+6) (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (he : S.card=q*n+H) (x : Fin n) : (univ.filter fun j => (x,j)∈S).card ≤ q+1 := by
+  classical
+  by_contra! heavy
+  obtain ⟨T,R,C,free,r,c,supp,total⟩ := heavy_row_trim (by nlinarith [Nat.mul_le_mul lo lo] : 2≤n) S hs x
+    (show q+2 ≤ _ from heavy)
+  obtain ⟨k,t,b,d,u,v,ak,cut,fl,small,_,_,_⟩ := six_all_parameters lo hn hH
+  have cap := supported_cap (k:=k) (t:=t) (b:=b) (d:=d) T free R C supp
+    (by rw [c];exact ak) (by rw [r];exact cut) fl
+  rw [c] at cap
+  omega
+
+private theorem six_contradiction {q n H D D' : ℕ} (lo : 5≤q) (hn : n+5=q*(q+1))
+    (hH : H+5*q=q*q+6) (S : Finset (Fin n × Fin n)) (hs : RectFree S) (he : S.card=q*n+H)
+    (rowcap : ∀ i, (univ.filter fun j => (i,j)∈S).card≤q+1)
+    (hD : D=(∑ i : Fin n, (q-(univ.filter fun j => (i,j)∈S).card))) (order : D≤D')
+    (rowhigh : (univ.filter fun i => q < (univ.filter fun j => (i,j)∈S).card).card=H+D)
+    (colhigh : (univ.filter fun j => q < (univ.filter fun i => (i,j)∈S).card).card=H+D') : False := by
+  classical
+  obtain ⟨k,t,b,d,u,v,_,_,_,_,room,strict,cert⟩ := six_all_parameters lo hn hH
+  have selected (A : Finset (Fin n)) (sz : A.card=H+u) :
+      (∑ i ∈ A,(univ.filter fun j => (i,j)∈S).card)<(q+1)*(H+u) := by
+    have z := rectangular_bound A S hs v
+    rw [sz] at z
+    by_contra! larger
+    exact strict.not_ge ((Nat.mul_le_mul_left (2*v) larger).trans z)
+  have du := deficit_of_selection _ (by omega : 1≤q) (by omega : H+u≤n) (by omega)
+    ((OMA.R_oeis_a352801_R1.rowCount S).trans he) selected
+  rw [← hD] at du
+  obtain ⟨s,sc⟩ := cert ⟨D,by omega⟩
+  let a := if s=0 then q-4 else q-3
+  let b' := if s=2 then a-2 else a-1
+  change b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-5) ≤ a*(a+1) ∧ _ at sc
+  obtain ⟨ba,coeff,gap⟩ := sc
+  change (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+    (b'*(b'+1)+2*(a-b')*(q-5))*(H+D)+2*(a-b')*((q-1)*D) <
+    2*a*((q+1)*(H+D))+a*(a+1)*(H+D) at gap
+  let A := univ.filter fun i => q < (univ.filter fun j => (i,j)∈S).card
+  let B := univ.filter fun j => q < (univ.filter fun i => (i,j)∈S).card
+  have hA : A.card=H+D := rowhigh
+  have hB : B.card=H+D' := colhigh
+  have wt : (∑ i ∈ A, (univ.filter fun j => (i,j)∈S).card)=(q+1)*(H+D) := by
+    have eq := sum_congr (s₂:=A) rfl (fun i hi => show (univ.filter fun j => (i,j)∈S).card=q+1 by
+      have w := rowcap i
+      have v := (mem_filter.mp hi).2
+      change q<(univ.filter fun j => (i,j)∈S).card at v
+      omega)
+    simpa only [sum_const,smul_eq_mul,hA,Nat.mul_comm] using eq
+  have inside := sixth_defect_edges lo hn S hs A B (fun _ i => (mem_filter.mp i).2) (fun _ i => (mem_filter.mp i).2)
+  rw [hB,←hD] at inside
+  have scaled := Nat.mul_le_mul_left (2*(a-b')) inside
+  have pairs := sixth_mixed ba A B S hs
+  rw [wt,hA,hB] at pairs
+  obtain ⟨r,hr⟩ := Nat.exists_eq_add_of_le order
+  have extra := Nat.mul_le_mul_right r coeff
+  rw [hr] at pairs scaled
+  nlinarith only [pairs,scaled,gap,extra]
+
+/-- Upper bound for unrestricted square rectangle-free boards with six deletions,
+at every integer parameter q≥5. -/
+theorem sixth_upper {q n : ℕ} (lo : 5≤q) (hn : n+5=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) : S.card+10*q ≤ q^3+2*q^2+5 := by
+  classical
+  by_contra! larger
+  let H := q*q+6-5*q
+  have hH : H+5*q=q*q+6 := Nat.sub_add_cancel (by nlinarith [Nat.mul_le_mul_left q lo])
+  have want : q*n+H ≤ S.card := by nlinarith [congrArg (fun z => q*z) hn]
+  obtain ⟨V,sub,he⟩ := exists_subset_card_eq (s:=S) want
+  have hv : RectFree V := fun i k j l ik jl z => hs i k j l ik jl
+    ⟨sub z.1,sub z.2.1,sub z.2.2.1,sub z.2.2.2⟩
+  obtain ⟨W,hw,size,flip⟩ := transpose_matrix V hv
+  have heW := size.symm.trans he
+  let row := fun (U : Finset (Fin n × Fin n)) (i : Fin n) =>
+    (univ.filter fun j : Fin n => (i,j)∈U).card
+  let defect := fun (U : Finset (Fin n × Fin n)) => ∑ i : Fin n, (q-row U i)
+  have dir (U T : Finset (Fin n × Fin n)) (hu : RectFree U) (ht : RectFree T)
+      (eu : U.card=q*n+H) (et : T.card=q*n+H)
+      (tr : ∀ i j : Fin n, (i,j)∈T ↔ (j,i)∈U) (order : defect U ≤ defect T) : False := by
+    have cap := six_row_cap lo hn hH U hu eu
+    have cap' := six_row_cap lo hn hH T ht et
+    have highU := degree_deficit_count (row U) ((OMA.R_oeis_a352801_R1.rowCount U).trans eu) cap
+    have highT := degree_deficit_count (row T) ((OMA.R_oeis_a352801_R1.rowCount T).trans et) cap'
+    have col : (univ.filter fun j => q < (univ.filter fun i => (i,j)∈U).card).card = H + defect T := by
+      convert highT using 1
+      dsimp [row]
+      simp_rw [tr]
+    exact six_contradiction lo hn hH U hu eu cap rfl order highU col
+  by_cases d : defect V ≤ defect W
+  · exact dir V W hv hw he heW flip d
+  · exact dir W V hw hv heW he (fun i j => (flip j i).symm) (Nat.le_of_not_ge d)
+
+theorem sixth_medium_upper {q n : ℕ} (lo : 5≤q) (_hi : q≤60) (hn : n+5=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) : S.card+10*q ≤ q^3+2*q^2+5 :=
+  sixth_upper lo hn S hs
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- In a 14-by-10 rectangle-free board 43 entries would give a
+pairwise balanced design with thirteen triples and one quadruple. -/
+theorem six_rect_14_10 {n : ℕ} (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (R C : Finset (Fin n)) (sr : R.card=14) (sc : C.card=10)
+    (supp : ∀ p∈S, p.1∈R ∧ p.2∈C) : S.card≤42 := by
+  classical
+  let N := fun i : Fin n => C.filter (fun j => (i,j)∈S)
+  let M := fun j : Fin n => R.filter (fun i => (i,j)∈S)
+  let d := fun i => (N i).card
+  let w := fun j => ∑ i∈M j,(d i-1)
+  have total : (∑ i∈R,d i) = S.card := by
+    have full (i : Fin n) : d i=(univ.filter fun j => (i,j)∈S).card := by
+      apply congrArg Finset.card
+      change C.filter (fun j : Fin n => (i,j)∈S) = univ.filter (fun j : Fin n => (i,j)∈S)
+      ext j
+      simp only [mem_filter,mem_univ,true_and]
+      exact ⟨And.right, fun ij => ⟨(supp _ ij).2,ij⟩⟩
+    rw [← OMA.R_oeis_a352801_R1.rowCount S,← funext full]
+    apply sum_subset (subset_univ R)
+    intro i _ hi
+    apply card_eq_zero.mpr
+    apply eq_empty_iff_forall_notMem.mpr
+    intro j hj
+    exact hi (supp _ (mem_filter.mp hj).2).1
+  have pencil (j) (hj : j∈C) : w j ≤ 9 := by
+    have jm (i) (hi : i∈M j) : j∈N i := mem_filter.mpr ⟨hj,(mem_filter.mp hi).2⟩
+    have cap : (∑ i∈M j,((N i).erase j).card) ≤ (C.erase j).card := by
+      rw [←card_sigma]
+      apply card_le_card_of_injOn (fun x => x.2)
+      · intro p hp
+        have h := mem_erase.mp (mem_sigma.mp hp).2
+        exact mem_erase.mpr ⟨h.1,(mem_filter.mp h.2).1⟩
+      · rintro ⟨i,l⟩ hi ⟨k,v⟩ hk he
+        change l=v at he
+        subst v
+        have u := mem_sigma.mp hi
+        have z := mem_sigma.mp hk
+        have il := mem_erase.mp u.2
+        have kl := mem_erase.mp z.2
+        have eq : i=k := by
+          by_contra neq
+          exact hs i k l j neq il.1 ⟨(mem_filter.mp il.2).2,(mem_filter.mp u.1).2,
+            (mem_filter.mp kl.2).2,(mem_filter.mp z.1).2⟩
+        subst k
+        rfl
+    have eq := sum_congr (s₂:=M j) rfl fun i hi => card_erase_of_mem (jm i hi)
+    rw [eq,card_erase_of_mem hj,sc] at cap
+    exact cap
+  have paths : (∑ j∈C,w j) = ∑ i∈R,d i*(d i-1) := by
+    dsimp [w,M]
+    simp_rw [sum_filter]
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro i _
+    rw [← sum_filter]
+    simp [d,N]
+  have pcap := sum_le_sum pencil
+  simp only [sum_const,smul_eq_mul,sc,paths] at pcap
+  have tangent (i) : 6*d i ≤ d i*(d i-1)+12 := by
+    by_cases small : d i≤4
+    · generalize d i = x at *
+      interval_cases x <;> decide
+    · have h := Nat.sub_add_cancel (by omega : 1≤d i)
+      have k := Nat.sub_add_cancel (by omega : 4≤d i)
+      nlinarith [congrArg (fun x => d i*x) h, Nat.zero_le ((d i-4)*(d i-4)),
+        congrArg (fun x => (d i-4)*x) k,congrArg (fun x => (d i)*x) k]
+  have lower := sum_le_sum (s:=R) fun i _ => tangent i
+  simp only [←mul_sum,total,sum_add_distrib,sum_const,smul_eq_mul,sr] at lower
+  by_contra! many
+  have tight : S.card=43 := by omega
+  have exactP : (∑ i∈R,d i*(d i-1))=90 := by omega
+  have w9 (j) (hj : j∈C) : w j=9 := by
+    by_contra ne
+    have h := sum_lt_sum pencil ⟨j,hj,lt_of_le_of_ne (pencil j hj) ne⟩
+    simp only [sum_const,smul_eq_mul,sc,paths,exactP] at h
+    omega
+  have tight_tang (i) (hi : i∈R) : 6*d i=d i*(d i-1)+12 := by
+    by_contra ne
+    have z := sum_lt_sum (fun a (_ : a∈R) => tangent a)
+      ⟨i,hi,lt_of_le_of_ne (tangent i) ne⟩
+    simp only [←mul_sum,total,tight,sum_add_distrib,exactP,sum_const,smul_eq_mul,sr] at z
+    omega
+  have profile (i) (hi : i∈R) : d i=3 ∨ d i=4 := by
+    have h := tight_tang i hi
+    have ub : d i ≤ 10 := by simpa only [sc] using card_le_card (filter_subset (fun j => (i,j)∈S) C)
+    generalize d i=x at ub h ⊢
+    interval_cases x <;> omega
+  let B := R.filter fun i => d i=4
+  have sizeB : B.card=1 := by
+    have eq := sum_congr (s₂:=R) rfl (fun i hi => show d i=3+(if d i=4 then 1 else 0) by
+      rcases profile i hi with h|h <;> simp [h])
+    simp only [sum_add_distrib,sum_const,smul_eq_mul,sr,sum_boole,Nat.cast_id,total,tight] at eq
+    change (R.filter fun i => d i=4).card=1
+    omega
+  obtain ⟨i,bi⟩ := card_eq_one.mp sizeB
+  have im : i∈B := by simp [bi]
+  have d4 := (mem_filter.mp im).2
+  change d i=4 at d4
+  have small : (N i).card<C.card := by change d i<C.card;omega
+  obtain ⟨j,hj,absent⟩ := exists_mem_notMem_of_card_lt_card small
+  have trip (k) (hk : k∈M j) : d k=3 := by
+    obtain ⟨kR,kj⟩ := mem_filter.mp hk
+    rcases profile k kR with a|a
+    · exact a
+    · have m : k∈B := mem_filter.mpr ⟨kR,a⟩
+      rw [bi,mem_singleton] at m
+      subst k
+      exact (absent (mem_filter.mpr ⟨hj,kj⟩)).elim
+  have two := sum_congr (s₂:=M j) rfl fun k hk => show d k-1=2 by rw [trip k hk]
+  simp only [sum_const,smul_eq_mul] at two
+  have odd := w9 j hj
+  change (∑ k∈M j,(d k-1))=9 at odd
+  omega
+
+theorem sixth_order15 (S : Finset (Fin 15 × Fin 15)) (hs : RectFree S) : S.card≤61 := by
+  classical
+  by_contra! many
+  have heavy : ∃ i,5≤(univ.filter fun j => (i,j)∈S).card := by
+    by_contra! no
+    have z := sum_le_sum (s:=univ) fun i _ => show (univ.filter fun j => (i,j)∈S).card≤4 by
+      have := no i;omega
+    rw [OMA.R_oeis_a352801_R1.rowCount] at z
+    simp only [sum_const,card_univ,Fintype.card_fin,smul_eq_mul] at z
+    omega
+  obtain ⟨i,h⟩ := heavy
+  obtain ⟨T,R,C,free,r,c,supp,total⟩ := heavy_row_trim (by decide : 2≤15) S hs i h
+  have cap := six_rect_14_10 T free R C r c supp
+  omega
+
+/-- The six-deletion upper formula for all integer parameters q≥2,
+including the one extra incidence permitted by the Fano plane at q=3. -/
+theorem sixth_upper_with_exception {q n : ℕ} (lo : 2≤q) (hn : n+5=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) :
+    S.card+10*q ≤ q^3+2*q^2+5+(if q=3 then 1 else 0) := by
+  by_cases big : 5≤q
+  · have b := sixth_upper big hn S hs
+    omega
+  interval_cases q
+  · have nn : n=1 := by omega
+    subst n
+    have b := card_le_univ S
+    norm_num at b ⊢
+    omega
+  · have nn : n=7 := by omega
+    subst n
+    have b := rectangular_bound (univ : Finset (Fin 7)) S hs 3
+    rw [OMA.R_oeis_a352801_R1.rowCount,card_univ,Fintype.card_fin] at b
+    norm_num at b ⊢
+    omega
+  · have nn : n=15 := by omega
+    subst n
+    have b := sixth_order15 S hs
+    norm_num
+    omega
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+theorem selected_path_sum {n q : ℕ} (hq : 1≤q) (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (A B : Finset (Fin n)) (ha : ∀ i∈A, q<(univ.filter fun j => (i,j)∈S).card) :
+    (q-1)*(∑ j∈B,(univ.filter fun i => (i,j)∈S).card)+(∑ j∈B,(A.filter fun i => (i,j)∈S).card) ≤
+    B.card*(n-1)+(q-1)*(∑ i : Fin n,(q-(univ.filter fun j => (i,j)∈S).card)) := by
+  classical
+  let R := fun i : Fin n => univ.filter (fun j : Fin n => (i,j)∈S)
+  let C := fun j : Fin n => univ.filter (fun i : Fin n => (i,j)∈S)
+  let e := fun i => q-(R i).card
+  have loss : (∑ j ∈ B,∑ i ∈ C j,e i) ≤ (q-1)*(∑ i,e i) := by
+    calc
+      _ ≤ ∑ j : Fin n,∑ i ∈ C j,e i := sum_le_sum_of_subset (subset_univ B)
+      _ = ∑ i : Fin n,(R i).card*e i := by
+        dsimp [C]
+        simp_rw [sum_filter]
+        rw [sum_comm]
+        apply sum_congr rfl
+        intro i _
+        rw [← sum_filter]
+        simp [R]
+      _ ≤ ∑ i : Fin n,(q-1)*e i := sum_le_sum fun i _ => by
+        by_cases d : (R i).card < q
+        · exact Nat.mul_le_mul_right _ (by omega)
+        · have : e i=0 := Nat.sub_eq_zero_of_le (by omega)
+          simp [this]
+      _ = _ := (mul_sum ..).symm
+  have z := sum_le_sum (s:=B) fun j _ => neighborhood_deficits_local S hs hq A ha j
+  change (∑ j∈B,((q-1)*(C j).card+(A.filter fun i => (i,j)∈S).card)) ≤ ∑ j∈B,(n-1+∑ i∈C j,e i) at z
+  simp only [sum_add_distrib,← mul_sum,sum_const,smul_eq_mul] at z
+  exact z.trans (Nat.add_le_add_left loss _)
+
+/-- A degree-q+2 row contributes two units above q. -/
+theorem two_high_classes {n q H : ℕ} (d : Fin n → ℕ)
+    (he : ∑ i,d i=q*n+H) (cap : ∀ i,d i≤q+2) :
+    let A := univ.filter fun i => q<d i
+    let K := (univ.filter fun i => q+1<d i).card
+    A.card+K=H+(∑ i,(q-d i)) ∧ (∑ i∈A,d i)=(q+1)*A.card+K := by
+  classical
+  let A := univ.filter (fun i => q<d i)
+  let X := univ.filter (fun i => q+1<d i)
+  change A.card+X.card=_ ∧ (∑ i∈A,d i)=(q+1)*A.card+X.card
+  have a (i) : d i+(q-d i)=q+(if q<d i then 1 else 0)+(if q+1<d i then 1 else 0) := by
+    have := cap i; split <;> split <;> omega
+  have z := sum_congr (s₁:=univ) rfl fun i _ => a i
+  simp only [sum_add_distrib,he,sum_const,card_univ,Fintype.card_fin,smul_eq_mul,sum_boole,Nat.cast_id] at z
+  have z' : X = A.filter (fun i => q+1<d i) := by
+    ext i
+    simp only [X,A,mem_filter,mem_univ,true_and]
+    omega
+  have t := sum_congr (s₁:=A) rfl fun i hi => show d i = q+1+(if q+1<d i then 1 else 0) by
+    have h := (mem_filter.mp hi).2
+    change q<d i at h
+    have w := cap i
+    split <;> omega
+  simp only [sum_add_distrib,sum_const,smul_eq_mul,sum_boole,Nat.cast_id,←z'] at t
+  constructor
+  · rw [Nat.mul_comm n q] at z
+    dsimp [A,X]
+    omega
+  · nlinarith only [t]
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+theorem wide_seven_degree_cap {q n H : ℕ} (lo : 6≤q) (hi : q≤20) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (he : S.card=q*n+H) (i : Fin n) : (univ.filter fun j => (i,j)∈S).card≤q+2 := by
+  classical
+  by_contra! heavy
+  have nmin : 2≤n := by nlinarith [Nat.mul_le_mul lo lo]
+  obtain ⟨T,R,C,free,r,c,supp,total⟩ := heavy_row_trim nmin S hs i
+    (show q+3 ≤ _ from heavy)
+  have p : ∃ k t b d, k≤n-(q+3) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+      b+(n-(q+3)-k)*d+(q+3)+(n-1)<q*n+H := by
+    interval_cases q
+    · have nn : n=36 := by omega
+      have hh : H=9 := by omega
+      rw [nn,hh];exact ⟨16,3,110,6,by decide,by decide,by decide,by decide⟩
+    · have nn : n=50 := by omega
+      have hh : H=16 := by omega
+      rw [nn,hh];exact ⟨22,3,175,7,by decide,by decide,by decide,by decide⟩
+    · have nn : n=66 := by omega
+      have hh : H=25 := by omega
+      rw [nn,hh];exact ⟨31,4,278,8,by decide,by decide,by decide,by decide⟩
+    · have nn : n=84 := by omega
+      have hh : H=36 := by omega
+      rw [nn,hh];exact ⟨43,5,429,9,by decide,by decide,by decide,by decide⟩
+    · have nn : n=104 := by omega
+      have hh : H=49 := by omega
+      rw [nn,hh];exact ⟨57,6,626,10,by decide,by decide,by decide,by decide⟩
+    · have nn : n=126 := by omega
+      have hh : H=64 := by omega
+      rw [nn,hh];exact ⟨71,6,851,11,by decide,by decide,by decide,by decide⟩
+    · have nn : n=150 := by omega
+      have hh : H=81 := by omega
+      rw [nn,hh];exact ⟨87,7,1130,12,by decide,by decide,by decide,by decide⟩
+    · have nn : n=176 := by omega
+      have hh : H=100 := by omega
+      rw [nn,hh];exact ⟨106,8,1483,13,by decide,by decide,by decide,by decide⟩
+    · have nn : n=204 := by omega
+      have hh : H=121 := by omega
+      rw [nn,hh];exact ⟨127,9,1904,14,by decide,by decide,by decide,by decide⟩
+    · have nn : n=234 := by omega
+      have hh : H=144 := by omega
+      rw [nn,hh];exact ⟨150,10,2399,15,by decide,by decide,by decide,by decide⟩
+    · have nn : n=266 := by omega
+      have hh : H=169 := by omega
+      rw [nn,hh];exact ⟨175,11,2974,16,by decide,by decide,by decide,by decide⟩
+    · have nn : n=300 := by omega
+      have hh : H=196 := by omega
+      rw [nn,hh];exact ⟨202,12,3635,17,by decide,by decide,by decide,by decide⟩
+    · have nn : n=336 := by omega
+      have hh : H=225 := by omega
+      rw [nn,hh];exact ⟨231,13,4388,18,by decide,by decide,by decide,by decide⟩
+    · have nn : n=374 := by omega
+      have hh : H=256 := by omega
+      rw [nn,hh];exact ⟨262,14,5239,19,by decide,by decide,by decide,by decide⟩
+    · have nn : n=414 := by omega
+      have hh : H=289 := by omega
+      rw [nn,hh];exact ⟨296,15,6214,20,by decide,by decide,by decide,by decide⟩
+  obtain ⟨k,t,b,d,ak,cut,fl,small⟩ := p
+  have bound := supported_cap (k:=k) (t:=t) (b:=b) (d:=d) T free R C supp
+    (by rw [c];exact ak) (by rw [r];exact cut) fl
+  rw [c] at bound
+  omega
+
+theorem wide_seven_deficit {q n H : ℕ} (lo : 6≤q) (hi : q≤20) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (he : S.card=q*n+H) : (∑ i : Fin n,(q-(univ.filter fun j => (i,j)∈S).card)) ≤
+    (match q with | 6 => 7 | 7 => 9 | 8 => 8 | 9 => 9 | 10 => 10 | 11 => 11 | 12 => 12 | 13 => 13 | 14 => 15 | 15 => 12 | 16 => 11 | 17 => 12 | 18 => 12 | 19 => 12 | 20 => 13 | _ => 0) := by
+  let u := (match q with | 6 => 7 | 7 => 9 | 8 => 8 | 9 => 9 | 10 => 10 | 11 => 11 | 12 => 12 | 13 => 13 | 14 => 15 | 15 => 12 | 16 => 11 | 17 => 12 | 18 => 12 | 19 => 12 | 20 => 13 | _ => 0)+1
+  let v := (match q with | 6 => 3 | 7 => 4 | 8 => 4 | 9 => 5 | 10 => 6 | 11 => 7 | 12 => 8 | 13 => 9 | 14 => 10 | 15 => 10 | 16 => 11 | 17 => 12 | 18 => 13 | 19 => 14 | 20 => 15 | _ => 0)
+  have hq : 1≤q := by omega
+  have facts : H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) := by
+    dsimp only [u,v]
+    interval_cases q
+    · have nn : n=36 := by omega
+      have hh : H=9 := by omega
+      rw [nn,hh];decide
+    · have nn : n=50 := by omega
+      have hh : H=16 := by omega
+      rw [nn,hh];decide
+    · have nn : n=66 := by omega
+      have hh : H=25 := by omega
+      rw [nn,hh];decide
+    · have nn : n=84 := by omega
+      have hh : H=36 := by omega
+      rw [nn,hh];decide
+    · have nn : n=104 := by omega
+      have hh : H=49 := by omega
+      rw [nn,hh];decide
+    · have nn : n=126 := by omega
+      have hh : H=64 := by omega
+      rw [nn,hh];decide
+    · have nn : n=150 := by omega
+      have hh : H=81 := by omega
+      rw [nn,hh];decide
+    · have nn : n=176 := by omega
+      have hh : H=100 := by omega
+      rw [nn,hh];decide
+    · have nn : n=204 := by omega
+      have hh : H=121 := by omega
+      rw [nn,hh];decide
+    · have nn : n=234 := by omega
+      have hh : H=144 := by omega
+      rw [nn,hh];decide
+    · have nn : n=266 := by omega
+      have hh : H=169 := by omega
+      rw [nn,hh];decide
+    · have nn : n=300 := by omega
+      have hh : H=196 := by omega
+      rw [nn,hh];decide
+    · have nn : n=336 := by omega
+      have hh : H=225 := by omega
+      rw [nn,hh];decide
+    · have nn : n=374 := by omega
+      have hh : H=256 := by omega
+      rw [nn,hh];decide
+    · have nn : n=414 := by omega
+      have hh : H=289 := by omega
+      rw [nn,hh];decide
+  obtain ⟨room,strict⟩ := facts
+  have selected (A : Finset (Fin n)) (sz : A.card=H+u) :
+      (∑ i ∈ A,(univ.filter fun j => (i,j)∈S).card)<(q+1)*(H+u) := by
+    have z := rectangular_bound A S hs v
+    rw [sz] at z
+    by_contra! larger
+    exact strict.not_ge ((Nat.mul_le_mul_left (2*v) larger).trans z)
+  have du := deficit_of_selection _ hq (by omega : H+u≤n) (by omega)
+    ((OMA.R_oeis_a352801_R1.rowCount S).trans he) selected
+  have lower : (∑ i : Fin n,(q-(univ.filter fun j => (i,j)∈S).card))<u := Nat.lt_of_add_lt_add_left du
+  dsimp only [u] at lower
+  interval_cases q <;> exact Nat.le_of_lt_succ lower
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+
+set_option maxRecDepth 100000 in
+set_option maxHeartbeats 3000000 in
+theorem wide_seven_numeric {q n H D K E L : ℕ} (lo : 6≤q) (hi : q≤20)
+    (hn : n+6=q*(q+1)) (hH : H+6*q=q*q+9)
+    (dmax : D≤(match q with | 6 => 7 | 7 => 9 | 8 => 8 | 9 => 9 | 10 => 10 | 11 => 11 | 12 => 12 | 13 => 13 | 14 => 15 | 15 => 12 | 16 => 11 | 17 => 12 | 18 => 12 | 19 => 12 | 20 => 13 | _ => 0)) (emax : E≤(match q with | 6 => 7 | 7 => 9 | 8 => 8 | 9 => 9 | 10 => 10 | 11 => 11 | 12 => 12 | 13 => 13 | 14 => 15 | 15 => 12 | 16 => 11 | 17 => 12 | 18 => 12 | 19 => 12 | 20 => 13 | _ => 0))
+    (kl : 5*K≤(q-1)*E) (ll : 5*L≤(q-1)*D) :
+    let F := fun D K E L a b : ℕ => (let A := H+D-K; let B := H+E-L; 2*a*((q+1)*A+K)+a*(a+1)*B+2*(a-b)*((q-1)*L) ≤ A*A-A+n*(a*(a+1))+(b*(b+1)+2*(a-b)*(q-6))*B+2*(a-b)*((q-1)*D))
+    (∀ a b, b≤a → F D K E L a b) → (∀ a b, b≤a → F E L D K a b) → False := by
+  intro F one two
+  dsimp only [F] at one two
+  interval_cases q
+  · have nn : n=36 := by omega
+    have hh : H=9 := by omega
+    subst n H
+    change D≤7 at dmax
+    change E≤7 at emax
+    have c : ∀ D E : Fin 8, ∀ K : Fin (5*E.val/5+1), ∀ L : Fin (5*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 9+D-K; let B := 9+E-L; 2*a*((6+1)*A+K)+a*(a+1)*B+2*(a-b)*((6-1)*L) ≤ A*A-A+36*(a*(a+1))+(b*(b+1)+2*(a-b)*(6-6))*B+2*(a-b)*((6-1)*D))
+        ¬G D.val K.val E.val L.val 2 0 ∨ ¬G E.val L.val D.val K.val 2 0 ∨ ¬G D.val K.val E.val L.val 3 1 ∨ ¬G E.val L.val D.val K.val 3 1 ∨ ¬G D.val K.val E.val L.val 1 0 ∨ ¬G E.val L.val D.val K.val 1 0 ∨ ¬G D.val K.val E.val L.val 2 1 ∨ ¬G E.val L.val D.val K.val 2 1 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h|h|h|h|h
+    · exact h (one 2 0 (by decide))
+    · exact h (two 2 0 (by decide))
+    · exact h (one 3 1 (by decide))
+    · exact h (two 3 1 (by decide))
+    · exact h (one 1 0 (by decide))
+    · exact h (two 1 0 (by decide))
+    · exact h (one 2 1 (by decide))
+    · exact h (two 2 1 (by decide))
+  · have nn : n=50 := by omega
+    have hh : H=16 := by omega
+    subst n H
+    change D≤9 at dmax
+    change E≤9 at emax
+    have c : ∀ D E : Fin 10, ∀ K : Fin (6*E.val/5+1), ∀ L : Fin (6*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 16+D-K; let B := 16+E-L; 2*a*((7+1)*A+K)+a*(a+1)*B+2*(a-b)*((7-1)*L) ≤ A*A-A+50*(a*(a+1))+(b*(b+1)+2*(a-b)*(7-6))*B+2*(a-b)*((7-1)*D))
+        ¬G D.val K.val E.val L.val 3 1 ∨ ¬G E.val L.val D.val K.val 3 1 ∨ ¬G D.val K.val E.val L.val 4 2 ∨ ¬G E.val L.val D.val K.val 4 2 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h
+    · exact h (one 3 1 (by decide))
+    · exact h (two 3 1 (by decide))
+    · exact h (one 4 2 (by decide))
+    · exact h (two 4 2 (by decide))
+  · have nn : n=66 := by omega
+    have hh : H=25 := by omega
+    subst n H
+    change D≤8 at dmax
+    change E≤8 at emax
+    have c : ∀ D E : Fin 9, ∀ K : Fin (7*E.val/5+1), ∀ L : Fin (7*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 25+D-K; let B := 25+E-L; 2*a*((8+1)*A+K)+a*(a+1)*B+2*(a-b)*((8-1)*L) ≤ A*A-A+66*(a*(a+1))+(b*(b+1)+2*(a-b)*(8-6))*B+2*(a-b)*((8-1)*D))
+        ¬G D.val K.val E.val L.val 4 2 ∨ ¬G E.val L.val D.val K.val 4 2 ∨ ¬G D.val K.val E.val L.val 5 3 ∨ ¬G E.val L.val D.val K.val 5 3 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h
+    · exact h (one 4 2 (by decide))
+    · exact h (two 4 2 (by decide))
+    · exact h (one 5 3 (by decide))
+    · exact h (two 5 3 (by decide))
+  · have nn : n=84 := by omega
+    have hh : H=36 := by omega
+    subst n H
+    change D≤9 at dmax
+    change E≤9 at emax
+    have c : ∀ D E : Fin 10, ∀ K : Fin (8*E.val/5+1), ∀ L : Fin (8*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 36+D-K; let B := 36+E-L; 2*a*((9+1)*A+K)+a*(a+1)*B+2*(a-b)*((9-1)*L) ≤ A*A-A+84*(a*(a+1))+(b*(b+1)+2*(a-b)*(9-6))*B+2*(a-b)*((9-1)*D))
+        ¬G D.val K.val E.val L.val 5 3 ∨ ¬G E.val L.val D.val K.val 5 3 ∨ ¬G D.val K.val E.val L.val 6 4 ∨ ¬G E.val L.val D.val K.val 6 4 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h
+    · exact h (one 5 3 (by decide))
+    · exact h (two 5 3 (by decide))
+    · exact h (one 6 4 (by decide))
+    · exact h (two 6 4 (by decide))
+  · have nn : n=104 := by omega
+    have hh : H=49 := by omega
+    subst n H
+    change D≤10 at dmax
+    change E≤10 at emax
+    have c : ∀ D E : Fin 11, ∀ K : Fin (9*E.val/5+1), ∀ L : Fin (9*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 49+D-K; let B := 49+E-L; 2*a*((10+1)*A+K)+a*(a+1)*B+2*(a-b)*((10-1)*L) ≤ A*A-A+104*(a*(a+1))+(b*(b+1)+2*(a-b)*(10-6))*B+2*(a-b)*((10-1)*D))
+        ¬G D.val K.val E.val L.val 6 4 ∨ ¬G E.val L.val D.val K.val 6 4 ∨ ¬G D.val K.val E.val L.val 7 5 ∨ ¬G E.val L.val D.val K.val 7 5 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h
+    · exact h (one 6 4 (by decide))
+    · exact h (two 6 4 (by decide))
+    · exact h (one 7 5 (by decide))
+    · exact h (two 7 5 (by decide))
+  · have nn : n=126 := by omega
+    have hh : H=64 := by omega
+    subst n H
+    change D≤11 at dmax
+    change E≤11 at emax
+    have c : ∀ D E : Fin 12, ∀ K : Fin (10*E.val/5+1), ∀ L : Fin (10*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 64+D-K; let B := 64+E-L; 2*a*((11+1)*A+K)+a*(a+1)*B+2*(a-b)*((11-1)*L) ≤ A*A-A+126*(a*(a+1))+(b*(b+1)+2*(a-b)*(11-6))*B+2*(a-b)*((11-1)*D))
+        ¬G D.val K.val E.val L.val 7 5 ∨ ¬G E.val L.val D.val K.val 7 5 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h
+    · exact h (one 7 5 (by decide))
+    · exact h (two 7 5 (by decide))
+  · have nn : n=150 := by omega
+    have hh : H=81 := by omega
+    subst n H
+    change D≤12 at dmax
+    change E≤12 at emax
+    have c : ∀ D E : Fin 13, ∀ K : Fin (11*E.val/5+1), ∀ L : Fin (11*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 81+D-K; let B := 81+E-L; 2*a*((12+1)*A+K)+a*(a+1)*B+2*(a-b)*((12-1)*L) ≤ A*A-A+150*(a*(a+1))+(b*(b+1)+2*(a-b)*(12-6))*B+2*(a-b)*((12-1)*D))
+        ¬G D.val K.val E.val L.val 8 6 ∨ ¬G E.val L.val D.val K.val 8 6 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h
+    · exact h (one 8 6 (by decide))
+    · exact h (two 8 6 (by decide))
+  · have nn : n=176 := by omega
+    have hh : H=100 := by omega
+    subst n H
+    change D≤13 at dmax
+    change E≤13 at emax
+    have c : ∀ D E : Fin 14, ∀ K : Fin (12*E.val/5+1), ∀ L : Fin (12*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 100+D-K; let B := 100+E-L; 2*a*((13+1)*A+K)+a*(a+1)*B+2*(a-b)*((13-1)*L) ≤ A*A-A+176*(a*(a+1))+(b*(b+1)+2*(a-b)*(13-6))*B+2*(a-b)*((13-1)*D))
+        ¬G D.val K.val E.val L.val 9 7 ∨ ¬G E.val L.val D.val K.val 9 7 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h
+    · exact h (one 9 7 (by decide))
+    · exact h (two 9 7 (by decide))
+  · have nn : n=204 := by omega
+    have hh : H=121 := by omega
+    subst n H
+    change D≤15 at dmax
+    change E≤15 at emax
+    have c : ∀ D E : Fin 16, ∀ K : Fin (13*E.val/5+1), ∀ L : Fin (13*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 121+D-K; let B := 121+E-L; 2*a*((14+1)*A+K)+a*(a+1)*B+2*(a-b)*((14-1)*L) ≤ A*A-A+204*(a*(a+1))+(b*(b+1)+2*(a-b)*(14-6))*B+2*(a-b)*((14-1)*D))
+        ¬G D.val K.val E.val L.val 10 8 ∨ ¬G E.val L.val D.val K.val 10 8 ∨ ¬G D.val K.val E.val L.val 9 8 ∨ ¬G E.val L.val D.val K.val 9 8 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h
+    · exact h (one 10 8 (by decide))
+    · exact h (two 10 8 (by decide))
+    · exact h (one 9 8 (by decide))
+    · exact h (two 9 8 (by decide))
+  · have nn : n=234 := by omega
+    have hh : H=144 := by omega
+    subst n H
+    change D≤12 at dmax
+    change E≤12 at emax
+    have c : ∀ D E : Fin 13, ∀ K : Fin (14*E.val/5+1), ∀ L : Fin (14*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 144+D-K; let B := 144+E-L; 2*a*((15+1)*A+K)+a*(a+1)*B+2*(a-b)*((15-1)*L) ≤ A*A-A+234*(a*(a+1))+(b*(b+1)+2*(a-b)*(15-6))*B+2*(a-b)*((15-1)*D))
+        ¬G D.val K.val E.val L.val 11 9 ∨ ¬G E.val L.val D.val K.val 11 9 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h
+    · exact h (one 11 9 (by decide))
+    · exact h (two 11 9 (by decide))
+  · have nn : n=266 := by omega
+    have hh : H=169 := by omega
+    subst n H
+    change D≤11 at dmax
+    change E≤11 at emax
+    have c : ∀ D E : Fin 12, ∀ K : Fin (15*E.val/5+1), ∀ L : Fin (15*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 169+D-K; let B := 169+E-L; 2*a*((16+1)*A+K)+a*(a+1)*B+2*(a-b)*((16-1)*L) ≤ A*A-A+266*(a*(a+1))+(b*(b+1)+2*(a-b)*(16-6))*B+2*(a-b)*((16-1)*D))
+        ¬G D.val K.val E.val L.val 12 10 ∨ ¬G E.val L.val D.val K.val 12 10 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h
+    · exact h (one 12 10 (by decide))
+    · exact h (two 12 10 (by decide))
+  · have nn : n=300 := by omega
+    have hh : H=196 := by omega
+    subst n H
+    change D≤12 at dmax
+    change E≤12 at emax
+    have c : ∀ D E : Fin 13, ∀ K : Fin (16*E.val/5+1), ∀ L : Fin (16*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 196+D-K; let B := 196+E-L; 2*a*((17+1)*A+K)+a*(a+1)*B+2*(a-b)*((17-1)*L) ≤ A*A-A+300*(a*(a+1))+(b*(b+1)+2*(a-b)*(17-6))*B+2*(a-b)*((17-1)*D))
+        ¬G D.val K.val E.val L.val 13 11 ∨ ¬G E.val L.val D.val K.val 13 11 ∨ ¬G D.val K.val E.val L.val 12 11 ∨ ¬G E.val L.val D.val K.val 12 11 ∨ ¬G D.val K.val E.val L.val 12 10 ∨ ¬G E.val L.val D.val K.val 12 10 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h|h|h
+    · exact h (one 13 11 (by decide))
+    · exact h (two 13 11 (by decide))
+    · exact h (one 12 11 (by decide))
+    · exact h (two 12 11 (by decide))
+    · exact h (one 12 10 (by decide))
+    · exact h (two 12 10 (by decide))
+  · have nn : n=336 := by omega
+    have hh : H=225 := by omega
+    subst n H
+    change D≤12 at dmax
+    change E≤12 at emax
+    have c : ∀ D E : Fin 13, ∀ K : Fin (17*E.val/5+1), ∀ L : Fin (17*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 225+D-K; let B := 225+E-L; 2*a*((18+1)*A+K)+a*(a+1)*B+2*(a-b)*((18-1)*L) ≤ A*A-A+336*(a*(a+1))+(b*(b+1)+2*(a-b)*(18-6))*B+2*(a-b)*((18-1)*D))
+        ¬G D.val K.val E.val L.val 14 12 ∨ ¬G E.val L.val D.val K.val 14 12 ∨ ¬G D.val K.val E.val L.val 13 12 ∨ ¬G E.val L.val D.val K.val 13 12 ∨ ¬G D.val K.val E.val L.val 13 11 ∨ ¬G E.val L.val D.val K.val 13 11 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h|h|h
+    · exact h (one 14 12 (by decide))
+    · exact h (two 14 12 (by decide))
+    · exact h (one 13 12 (by decide))
+    · exact h (two 13 12 (by decide))
+    · exact h (one 13 11 (by decide))
+    · exact h (two 13 11 (by decide))
+  · have nn : n=374 := by omega
+    have hh : H=256 := by omega
+    subst n H
+    change D≤12 at dmax
+    change E≤12 at emax
+    have c : ∀ D E : Fin 13, ∀ K : Fin (18*E.val/5+1), ∀ L : Fin (18*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 256+D-K; let B := 256+E-L; 2*a*((19+1)*A+K)+a*(a+1)*B+2*(a-b)*((19-1)*L) ≤ A*A-A+374*(a*(a+1))+(b*(b+1)+2*(a-b)*(19-6))*B+2*(a-b)*((19-1)*D))
+        ¬G D.val K.val E.val L.val 15 13 ∨ ¬G E.val L.val D.val K.val 15 13 ∨ ¬G D.val K.val E.val L.val 14 13 ∨ ¬G E.val L.val D.val K.val 14 13 ∨ ¬G D.val K.val E.val L.val 14 12 ∨ ¬G E.val L.val D.val K.val 14 12 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h|h|h
+    · exact h (one 15 13 (by decide))
+    · exact h (two 15 13 (by decide))
+    · exact h (one 14 13 (by decide))
+    · exact h (two 14 13 (by decide))
+    · exact h (one 14 12 (by decide))
+    · exact h (two 14 12 (by decide))
+  · have nn : n=414 := by omega
+    have hh : H=289 := by omega
+    subst n H
+    change D≤13 at dmax
+    change E≤13 at emax
+    have c : ∀ D E : Fin 14, ∀ K : Fin (19*E.val/5+1), ∀ L : Fin (19*D.val/5+1),
+        let G := fun D K E L a b : ℕ => (let A := 289+D-K; let B := 289+E-L; 2*a*((20+1)*A+K)+a*(a+1)*B+2*(a-b)*((20-1)*L) ≤ A*A-A+414*(a*(a+1))+(b*(b+1)+2*(a-b)*(20-6))*B+2*(a-b)*((20-1)*D))
+        ¬G D.val K.val E.val L.val 16 14 ∨ ¬G E.val L.val D.val K.val 16 14 ∨ ¬G D.val K.val E.val L.val 15 14 ∨ ¬G E.val L.val D.val K.val 15 14 ∨ ¬G D.val K.val E.val L.val 15 13 ∨ ¬G E.val L.val D.val K.val 15 13 := by decide +kernel
+    have h := c ⟨D,by omega⟩ ⟨E,by omega⟩ ⟨K,by dsimp;omega⟩ ⟨L,by dsimp;omega⟩
+    rcases h with h|h|h|h|h|h
+    · exact h (one 16 14 (by decide))
+    · exact h (two 16 14 (by decide))
+    · exact h (one 15 14 (by decide))
+    · exact h (two 15 14 (by decide))
+    · exact h (one 15 13 (by decide))
+    · exact h (two 15 13 (by decide))
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+theorem wide_seven_oriented {q n H D K E L : ℕ} (loq : 6≤q) (hn : n+6=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (hD : D=∑ i : Fin n,(q-(univ.filter fun j => (i,j)∈S).card))
+    (hL : L=(univ.filter fun j => q+1 < (univ.filter fun i => (i,j)∈S).card).card)
+    (hA : (univ.filter fun i => q<(univ.filter fun j => (i,j)∈S).card).card+K=H+D)
+    (hB : (univ.filter fun j => q<(univ.filter fun i => (i,j)∈S).card).card+L=H+E)
+    (aw : (∑ i∈univ.filter (fun i => q<(univ.filter fun j => (i,j)∈S).card),(univ.filter fun j => (i,j)∈S).card) =
+      (q+1)*(univ.filter fun i => q<(univ.filter fun j => (i,j)∈S).card).card+K)
+    (bw : (∑ j∈univ.filter (fun j => q<(univ.filter fun i => (i,j)∈S).card),(univ.filter fun i => (i,j)∈S).card) =
+      (q+1)*(univ.filter fun j => q<(univ.filter fun i => (i,j)∈S).card).card+L) :
+    5*L≤(q-1)*D ∧ ∀ a b : ℕ, b≤a →
+    let A := H+D-K
+    let B := H+E-L
+    2*a*((q+1)*A+K)+a*(a+1)*B+2*(a-b)*((q-1)*L) ≤
+      A*A-A+n*(a*(a+1))+(b*(b+1)+2*(a-b)*(q-6))*B+2*(a-b)*((q-1)*D) := by
+  classical
+  let A := univ.filter fun i => q<(univ.filter fun j => (i,j)∈S).card
+  let B := univ.filter fun j => q<(univ.filter fun i => (i,j)∈S).card
+  let C := univ.filter fun j => q+1<(univ.filter fun i => (i,j)∈S).card
+  change A.card+K=H+D at hA
+  change B.card+L=H+E at hB
+  change L=C.card at hL
+  change (∑ i∈A, _)= (q+1)*A.card+K at aw
+  change (∑ j∈B, _)= (q+1)*B.card+L at bw
+  have hq : 1≤q := by omega
+  constructor
+  · have all := selected_path_sum hq S hs ∅ C (by simp)
+    simp only [filter_empty,card_empty,sum_const_zero,add_zero,←hD] at all
+    have degrees := sum_le_sum (s:=C) fun j hj => show q+2≤(univ.filter fun i => (i,j)∈S).card from (mem_filter.mp hj).2
+    simp only [sum_const,smul_eq_mul] at degrees
+    have lo := Nat.mul_le_mul_left (q-1) degrees
+    rw [←hL] at all lo
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le loq
+    have x : 6+k-1=k+5 := by omega
+    have nn : n=k*k+13*k+36 := by nlinarith only [hn]
+    have nx : n-1=k*k+13*k+35 := by omega
+    rw [nx,x] at all
+    rw [x] at lo ⊢
+    nlinarith only [lo,all]
+  · intro a b ba
+    have inside := selected_path_sum hq S hs A B (fun _ i => (mem_filter.mp i).2)
+    rw [bw,←hD] at inside
+    let X := ∑ j∈B,(A.filter fun i => (i,j)∈S).card
+    change (q-1)*((q+1)*B.card+L)+X ≤ B.card*(n-1)+(q-1)*D at inside
+    have restricted : X+(q-1)*L≤(q-6)*B.card+(q-1)*D := by
+      obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le loq
+      have x : 6+k-1=k+5 := by omega
+      have y : 6+k-6=k := by omega
+      have nn : n=k*k+13*k+36 := by nlinarith only [hn]
+      have nx : n-1=k*k+13*k+35 := by omega
+      rw [nx,x] at inside
+      rw [x,y]
+      nlinarith only [inside]
+    have scaled := Nat.mul_le_mul_left (2*(a-b)) restricted
+    have pairs := sixth_mixed ba A B S hs
+    rw [aw] at pairs
+    change _ ≤ _ + 2*(a-b)*X at pairs
+    have ra : H+D-K=A.card := by omega
+    have rb : H+E-L=B.card := by omega
+    dsimp only
+    rw [ra,rb]
+    nlinarith only [pairs,scaled]
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- All integer orders from 6 through 20 below the large-order theorem.
+Rows of degree q+2 are retained as a separate class in the incidence count. -/
+theorem seventh_middle_upper {q n : ℕ} (lo : 6≤q) (hi : q≤20) (hn : n+6=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) : S.card+12*q ≤ q^3+2*q^2+8 := by
+  classical
+  by_contra! larger
+  let H := q*q+9-6*q
+  have hH : H+6*q=q*q+9 := by dsimp [H];exact Nat.sub_add_cancel (by nlinarith [Nat.mul_le_mul_left q lo])
+  have want : q*n+H≤S.card := by nlinarith [congrArg (fun a => q*a) hn]
+  obtain ⟨V,sub,ev⟩ := exists_subset_card_eq (s:=S) want
+  have hv : RectFree V := fun i k j l ik jl z => hs i k j l ik jl
+    ⟨sub z.1,sub z.2.1,sub z.2.2.1,sub z.2.2.2⟩
+  obtain ⟨W,hw,sz,flip⟩ := transpose_matrix V hv
+  have ew := sz.symm.trans ev
+  let row := fun (U : Finset (Fin n × Fin n)) (i : Fin n) => (univ.filter fun j : Fin n => (i,j)∈U).card
+  let delta := fun (U : Finset (Fin n × Fin n)) => ∑ i : Fin n,(q-row U i)
+  let extra := fun (U : Finset (Fin n × Fin n)) => (univ.filter fun i : Fin n => q+1<row U i).card
+  let F := fun D K E L a b : ℕ =>
+    let A := H+D-K
+    let B := H+E-L
+    2*a*((q+1)*A+K)+a*(a+1)*B+2*(a-b)*((q-1)*L) ≤
+    A*A-A+n*(a*(a+1))+(b*(b+1)+2*(a-b)*(q-6))*B+2*(a-b)*((q-1)*D)
+  have dir (U T : Finset (Fin n × Fin n)) (hu : RectFree U) (ht : RectFree T)
+      (eu : U.card=q*n+H) (et : T.card=q*n+H)
+      (tr : ∀ i j : Fin n, (i,j)∈T ↔ (j,i)∈U) : 5*extra T≤(q-1)*delta U ∧
+      ∀ a b, b≤a → F (delta U) (extra U) (delta T) (extra T) a b := by
+    have cap := wide_seven_degree_cap lo hi hn hH U hu eu
+    have cap' := wide_seven_degree_cap lo hi hn hH T ht et
+    have ca := two_high_classes (row U) ((OMA.R_oeis_a352801_R1.rowCount U).trans eu) cap
+    have cb := two_high_classes (row T) ((OMA.R_oeis_a352801_R1.rowCount T).trans et) cap'
+    have eL : extra T=(univ.filter fun j => q+1<(univ.filter fun i => (i,j)∈U).card).card := by
+      dsimp [extra,row];simp_rw [tr]
+    have rowT (j) : row T j=(univ.filter fun i => (i,j)∈U).card := by dsimp [row];simp_rw [tr]
+    change (univ.filter fun j => q<row T j).card+extra T=H+delta T ∧
+      (∑ j∈univ.filter (fun j => q<row T j),row T j)=(q+1)*(univ.filter fun j => q<row T j).card+extra T at cb
+    simp_rw [rowT] at cb
+    exact wide_seven_oriented lo hn U hu rfl eL ca.1 cb.1 ca.2 cb.2
+  have l := dir V W hv hw ev ew flip
+  have r := dir W V hw hv ew ev (fun i j => (flip j i).symm)
+  have du := wide_seven_deficit lo hi hn hH V hv ev
+  have de := wide_seven_deficit lo hi hn hH W hw ew
+  have qs : q=6 ∨ q=7 ∨ q=8 ∨ q=9 ∨ q=10 ∨ q=11 ∨ q=12 ∨ q=13 ∨ q=14 ∨ q=15 ∨ q=16 ∨ q=17 ∨ q=18 ∨ q=19 ∨ q=20 := by omega
+  apply wide_seven_numeric lo hi hn hH _ _ r.1 l.1 l.2 r.2
+  · dsimp only [delta,row]
+    rcases qs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> exact du
+  · dsimp only [delta,row]
+    rcases qs with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> exact de
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+theorem seventh_order6 (S : Finset (Fin 6 × Fin 6)) (hs : RectFree S) : S.card≤16 := by
+  have b := rectangular_bound (univ : Finset (Fin 6)) S hs 2
+  rw [OMA.R_oeis_a352801_R1.rowCount,card_univ,Fintype.card_fin] at b
+  omega
+
+private theorem seven24_cap (S : Finset (Fin 24 × Fin 24)) (hs : RectFree S) (he : S.card=124) (x : Fin 24) :
+    (univ.filter fun j => (x,j)∈S).card≤6 := by
+  by_contra! heavy
+  obtain ⟨T,R,C,free,r,c,supp,total⟩ := heavy_row_trim (by decide : 2≤24) S hs x
+    (show 7≤_ from heavy)
+  have bound := supported_cap (k:=14) (t:=3) (b:=76) (d:=5) T free R C supp
+    (by rw [c];decide) (by rw [r];decide) (by decide)
+  rw [c] at bound
+  omega
+
+private theorem seven24_deficit (S : Finset (Fin 24 × Fin 24)) (hs : RectFree S) (he : S.card=124) :
+    (∑ i : Fin 24,(5-(univ.filter fun j => (i,j)∈S).card))≤5 := by
+  have sel (A : Finset (Fin 24)) (sz : A.card=10) :
+      (∑ i∈A,(univ.filter fun j => (i,j)∈S).card)<(5+1)*10 := by
+    have b := rectangular_bound A S hs 2
+    rw [sz] at b
+    omega
+  have d := deficit_of_selection (q:=5) (H:=4) (m:=10) _ (by decide) (by decide) (by decide)
+    ((OMA.R_oeis_a352801_R1.rowCount S).trans he) sel
+  omega
+
+private theorem seven24_oriented {D E : ℕ} (S : Finset (Fin 24 × Fin 24)) (hs : RectFree S)
+    (rd : D=∑ i : Fin 24,(5-(univ.filter fun j => (i,j)∈S).card))
+    (rhigh : (univ.filter fun i => 5<(univ.filter fun j => (i,j)∈S).card).card=4+D)
+    (chigh : (univ.filter fun j => 5<(univ.filter fun i => (i,j)∈S).card).card=4+E)
+    (rc : ∀ i,(univ.filter fun j => (i,j)∈S).card≤6)
+    (cc : ∀ j,(univ.filter fun i => (i,j)∈S).card≤6) (a : ℕ) :
+    2*a*(6*(4+D))+a*(a+1)*(4+E)+2*a*(4+E) ≤
+    (4+D)*(3+D)+24*(a*(a+1))+2*a*(4*D) := by
+  classical
+  let A := univ.filter fun i : Fin 24 => 5<(univ.filter fun j => (i,j)∈S).card
+  let B := univ.filter fun j : Fin 24 => 5<(univ.filter fun i => (i,j)∈S).card
+  have ra : A.card=4+D := rhigh
+  have rb : B.card=4+E := chigh
+  have wt : (∑ i∈A,(univ.filter fun j => (i,j)∈S).card)=6*A.card := by
+    have eq := sum_congr (s₁:=A) rfl fun i hi => show (univ.filter fun j => (i,j)∈S).card=6 by
+      have h := (mem_filter.mp hi).2; change 5<_ at h
+      have c := rc i;omega
+    simpa only [sum_const,smul_eq_mul,Nat.mul_comm A.card 6] using eq
+  have ct : (∑ j∈B,(univ.filter fun i => (i,j)∈S).card)=6*B.card := by
+    have eq := sum_congr (s₁:=B) rfl fun j hj => show (univ.filter fun i => (i,j)∈S).card=6 by
+      have h := (mem_filter.mp hj).2; change 5<_ at h
+      have c := cc j;omega
+    simpa only [sum_const,smul_eq_mul,Nat.mul_comm B.card 6] using eq
+  let X := ∑ j∈B,(A.filter fun i => (i,j)∈S).card
+  have localBound := selected_path_sum (by decide : 1≤5) S hs A B (fun _ i => (mem_filter.mp i).2)
+  rw [ct,←rd] at localBound
+  change 4*(6*B.card)+X≤B.card*23+4*D at localBound
+  have lim : X+B.card≤4*D := by omega
+  have scaled := Nat.mul_le_mul_left (2*a) lim
+  have pairs := sixth_mixed (a:=a) (b:=0) (Nat.zero_le _) A B S hs
+  rw [wt] at pairs
+  simp only [zero_mul,add_zero,Nat.sub_zero] at pairs
+  change _ ≤ _ + 2*a*X at pairs
+  rw [ra,rb] at pairs
+  rw [rb] at scaled
+  have add := Nat.sub_add_cancel (Nat.le_mul_self (4+D))
+  nlinarith only [pairs,scaled,add]
+
+/-- The seven-deletion upper formula at q=5. -/
+theorem seventh_order24 (S : Finset (Fin 24 × Fin 24)) (hs : RectFree S) : S.card≤123 := by
+  classical
+  by_contra! many
+  obtain ⟨V,sv,ev⟩ := exists_subset_card_eq (s:=S) (show 124≤S.card from many)
+  have hv : RectFree V := fun i k j l ik jl z => hs i k j l ik jl
+    ⟨sv z.1,sv z.2.1,sv z.2.2.1,sv z.2.2.2⟩
+  obtain ⟨W,hw,sw,tr⟩ := transpose_matrix V hv
+  have ew := sw.symm.trans ev
+  let row := fun (U : Finset (Fin 24 × Fin 24)) (i : Fin 24) => (univ.filter fun j : Fin 24 => (i,j)∈U).card
+  let d := fun (U : Finset (Fin 24 × Fin 24)) => ∑ i : Fin 24,(5-row U i)
+  let F := fun D E a : ℕ => 2*a*(6*(4+D))+a*(a+1)*(4+E)+2*a*(4+E) ≤
+    (4+D)*(3+D)+24*(a*(a+1))+2*a*(4*D)
+  have orient (U T : Finset (Fin 24 × Fin 24)) (hu : RectFree U) (ht : RectFree T)
+      (eu : U.card=124) (et : T.card=124) (flip : ∀ i j,(i,j)∈T ↔ (j,i)∈U) : ∀ a, F (d U) (d T) a := by
+    have c := seven24_cap U hu eu
+    have b := seven24_cap T ht et
+    have um := degree_deficit_count (q:=5) (H:=4) (row U) ((OMA.R_oeis_a352801_R1.rowCount U).trans eu) c
+    have tm := degree_deficit_count (q:=5) (H:=4) (row T) ((OMA.R_oeis_a352801_R1.rowCount T).trans et) b
+    change (univ.filter fun i => 5<row T i).card=4+d T at tm
+    have col (j) : row T j=(univ.filter fun i => (i,j)∈U).card := by dsimp [row];simp_rw [flip]
+    simp_rw [col] at tm
+    exact seven24_oriented U hu rfl um tm c (fun j => by rw [←col j];exact b j)
+  have a := orient V W hv hw ev ew tr
+  have b := orient W V hw hv ew ev (fun i j => (tr j i).symm)
+  have dv : d V≤5 := seven24_deficit V hv ev
+  have dw : d W≤5 := seven24_deficit W hw ew
+  have check : ∀ x y : Fin 6, ¬F x y 1 ∨ ¬F y x 1 ∨ ¬F x y 2 ∨ ¬F y x 2 := by decide +kernel
+  rcases check ⟨d V,by omega⟩ ⟨d W,by omega⟩ with h|h|h|h
+  · exact h (a 1)
+  · exact h (b 1)
+  · exact h (a 2)
+  · exact h (b 2)
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- A row of degree at least five in a hypothetical 57-entry board would
+leave at least 39 entries in a 13-by-9 grid. Its pair count permits only 38. -/
+theorem seventh_order14 (S : Finset (Fin 14 × Fin 14)) (hs : RectFree S) : S.card≤56 := by
+  classical
+  by_contra! many
+  have heavy : ∃ i,5≤(univ.filter fun j => (i,j)∈S).card := by
+    by_contra! no
+    have z := sum_le_sum (s:=univ) fun i _ => show (univ.filter fun j => (i,j)∈S).card≤4 by
+      have := no i;omega
+    rw [OMA.R_oeis_a352801_R1.rowCount] at z
+    simp only [sum_const,card_univ,Fintype.card_fin,smul_eq_mul] at z
+    omega
+  obtain ⟨i,h⟩ := heavy
+  obtain ⟨T,R,C,free,r,c,supp,total⟩ := heavy_row_trim (by decide : 2≤14) S hs i h
+  have bound := supported_cap (k:=9) (t:=3) (b:=38) (d:=4) T free R C supp
+    (by rw [c]) (by rw [r];decide) (by decide)
+  rw [c] at bound
+  omega
+
+theorem seventh_order_zero (S : Finset (Fin 0 × Fin 0)) : S.card=0 := by
+  have bound := card_le_univ S
+  simpa using bound
+
+end OMA.PuncturedPolarity
+
+/-! Projective coordinates and the signed polarity from LDJAI, merged PR 40107 (Apache-2.0). -/
+namespace OMA.SixPlane
+open Finset OMA.S_oeis_a352801
+
+private theorem card_param {α β : Type*} [Fintype α] [Fintype β] [DecidableEq β]
+    (p : β → Prop) [DecidablePred p] (f : α → β) (hinj : Function.Injective f)
+    (h : ∀ b : β, p b ↔ ∃ a : α, f a = b) :
+    (Finset.univ.filter p).card = Fintype.card α := by
+  have hh : Finset.univ.filter p = Finset.univ.image f := by
+    ext b
+    simp [h]
+  rw [hh, Finset.card_image_of_injective _ hinj, Finset.card_univ]
+
+private theorem remove_selected {X : Type*} [Fintype X] [DecidableEq X] {n d : ℕ} (U : Finset X) (hn : U.card+n=Fintype.card X)
+    (G : X → X → Prop) [DecidableRel G]
+    (sym : ∀ i j, G i j ↔ G j i)
+    (row : ∀ i, ∑ j, (if G i j then 1 else 0 : ℕ) = d)
+    (free : ∀ i k j l, i≠k → j≠l → ¬(G i j ∧ G i l ∧ G k j ∧ G k l)) :
+    ∃ T : Finset (Fin n × Fin n), (∀ i j, (i,j)∈T ↔ (j,i)∈T) ∧
+      (∀ i k j l, i≠k → j≠l → ¬((i,j)∈T ∧ (i,l)∈T ∧ (k,j)∈T ∧ (k,l)∈T)) ∧
+      T.card + 2*U.card*d = Fintype.card X*d + ∑ i ∈ U, ∑ j ∈ U, (if G i j then 1 else 0 : ℕ) := by
+  classical
+  let C := Uᶜ
+  let w := fun i j => (if G i j then 1 else 0 : ℕ)
+  have cw : C.card=n := by dsimp [C];rw [card_compl];omega
+  let e : Fin n ≃ ↥C := (Fintype.equivFinOfCardEq (show Fintype.card ↥C=n by simpa using cw)).symm
+  let T := univ.filter fun z : Fin n × Fin n => G (e z.1) (e z.2)
+  have transfer (f : X → ℕ) : (∑ i : Fin n, f (e i)) = ∑ i ∈ C, f i := by
+    calc ∑ i : Fin n, f (e i) = ∑ i : ↥C, f i := Fintype.sum_equiv e _ _ (fun _ => rfl)
+         _ = _ := Finset.sum_attach C f
+  have wt : T.card = ∑ i ∈ C, ∑ j ∈ C,w i j := by
+    calc T.card = ∑ z : Fin n × Fin n, w (e z.1) (e z.2) := by simp [T,w]
+         _ = ∑ i : Fin n, ∑ j : Fin n,w (e i) (e j) := Fintype.sum_prod_type ..
+         _ = _ := by simp_rw [transfer]; exact transfer (fun i => ∑ j ∈ C,w i j)
+  have part (f : X → ℕ) : (∑ i ∈ U,f i)+(∑ i ∈ C,f i)=∑ i,f i := sum_add_sum_compl U f
+  have split (A : Finset X) :
+      (∑ i ∈ A, ∑ j ∈ U,w i j) + (∑ i ∈ A, ∑ j ∈ C,w i j)=A.card*d := by
+    rw [←sum_add_distrib]
+    simp_rw [part]
+    have hr (i : X) : ∑ j,w i j=d := row i
+    simp [hr]
+  have cross : (∑ i ∈ U, ∑ j ∈ C, w i j) = ∑ j ∈ C, ∑ i ∈ U,w j i := by
+    rw [sum_comm]
+    apply sum_congr rfl
+    intro j _
+    apply sum_congr rfl
+    intro i _
+    simp [w,sym i j]
+  refine ⟨T,fun i j => ?_,?_,?_⟩
+  · simpa [T] using sym (e i) (e j)
+  · intro i k j l hik hjl h
+    simp only [T,mem_filter,mem_univ,true_and] at h
+    apply free (e i) (e k) (e j) (e l) (fun h => hik (e.injective (Subtype.ext h)))
+      (fun h => hjl (e.injective (Subtype.ext h))) h
+  · have u := split U
+    have c := split C
+    rw [←cross,←wt,cw] at c
+    have h := congrArg (fun k => k*d) hn
+    rw [Nat.add_mul] at h
+    change T.card + 2*U.card*d = Fintype.card X*d + ∑ i ∈ U, ∑ j ∈ U, w i j
+    nlinarith only [u,c,h]
+
+
+
+set_option maxHeartbeats 3000000 in
+/-- Symmetric witnesses from six or seven principal deletions, including
+a seven-point witness of weight at least twenty in every characteristic. -/
+theorem six_and_seven_field (K : Type*) [Field K] [Fintype K] [DecidableEq K] (h n : ℕ)
+    (hc : h=6 ∨ h=7) (hn : n+h=Fintype.card K*(Fintype.card K+1)+1) :
+    ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+      T.card+2*h*(Fintype.card K+1)=(Fintype.card K*(Fintype.card K+1)+1)*(Fintype.card K+1)+
+        (if h=6 then 16 else 20+(if (2:K)=0 then 1 else 0)) := by
+  classical
+  let x : (Sum (K × K) (Option K)) → K
+    | .inl _ => 1
+    | .inr _ => 0
+
+  let y : (Sum (K × K) (Option K)) → K
+    | .inl p => p.1
+    | .inr (some _) => 1
+    | .inr none => 0
+
+  let z : (Sum (K × K) (Option K)) → K
+    | .inl p => p.2
+    | .inr (some t) => t
+    | .inr none => 1
+
+  let dot (u v : (Sum (K × K) (Option K))) : K :=
+    x u * x v + y u * y v + z u * z v
+
+
+  have eq_of_minors (u v : (Sum (K × K) (Option K)))
+      (hxy : x u * y v - y u * x v = 0)
+      (hxz : x u * z v - z u * x v = 0)
+      (hyz : y u * z v - z u * y v = 0) : u = v := by
+    rcases u with ⟨a,b⟩ | (_ | a)
+    all_goals rcases v with ⟨c,d⟩ | (_ | c)
+    all_goals simp [x,y,z] at hxy hxz hyz ⊢
+    all_goals try contradiction
+    all_goals try constructor
+    all_goals try first | exact (sub_eq_zero.mp hxy).symm | exact (sub_eq_zero.mp hxz).symm | exact (sub_eq_zero.mp hyz).symm
+
+  have annihilate_minors
+      (a b c d e f r s t R S T : K)
+      (h1 : a*r+b*s+c*t = 0) (h2 : d*r+e*s+f*t = 0)
+      (h3 : a*R+b*S+c*T = 0) (h4 : d*R+e*S+f*T = 0)
+      (hD : a*e-b*d ≠ 0) :
+      r*S-s*R = 0 ∧ r*T-t*R = 0 ∧ s*T-t*S = 0 := by
+    have hRT : (a*e-b*d)*(r*T-t*R) = 0 := by
+      linear_combination e*T*h1 - b*T*h2 - e*t*h3 + b*t*h4
+    have hST : (a*e-b*d)*(s*T-t*S) = 0 := by
+      linear_combination a*T*h2 - d*T*h1 - a*t*h4 + d*t*h3
+    have hRS : (a*e-b*d)*(r*S-s*R) = 0 := by
+      have H : (a*e-b*d)*(r*S-s*R) = (b*f-c*e)*(t*S-s*T) := by
+        linear_combination e*S*h1 - b*S*h2 - e*s*h3 + b*s*h4
+      have hs : s*T-t*S = 0 := (mul_eq_zero.mp hST).resolve_left hD
+      have hrev : t*S-s*T = 0 := by linear_combination -hs
+      rw [H, hrev, mul_zero]
+    exact ⟨(mul_eq_zero.mp hRS).resolve_left hD,
+      (mul_eq_zero.mp hRT).resolve_left hD, (mul_eq_zero.mp hST).resolve_left hD⟩
+
+  have unique_common_neighbor (u v w z' : (Sum (K × K) (Option K)))
+      (huv : u ≠ v) (h1 : dot u w = 0) (h2 : dot v w = 0)
+      (h3 : dot u z' = 0) (h4 : dot v z' = 0) : w = z' := by
+    dsimp only [dot] at h1 h2 h3 h4
+    by_cases hxy : x u * y v - y u * x v = 0
+    · by_cases hxz : x u * z v - z u * x v = 0
+      · have hyz : y u * z v - z u * y v ≠ 0 :=
+          fun h => huv (eq_of_minors u v hxy hxz h)
+        have h := annihilate_minors (y u) (z u) (x u) (y v) (z v) (x v)
+          (y w) (z w) (x w) (y z') (z z') (x z')
+          (by linear_combination h1) (by linear_combination h2)
+          (by linear_combination h3) (by linear_combination h4) hyz
+        exact eq_of_minors w z' (by linear_combination -h.2.1)
+          (by linear_combination -h.2.2) h.1
+      · have h := annihilate_minors (x u) (z u) (y u) (x v) (z v) (y v)
+          (x w) (z w) (y w) (x z') (z z') (y z')
+          (by linear_combination h1) (by linear_combination h2)
+          (by linear_combination h3) (by linear_combination h4) hxz
+        exact eq_of_minors w z' h.2.1 h.1 (by linear_combination -h.2.2)
+    · have h := annihilate_minors (x u) (y u) (z u) (x v) (y v) (z v)
+        (x w) (y w) (z w) (x z') (y z') (z z') h1 h2 h3 h4 hxy
+      exact eq_of_minors w z' h.1 h.2.1 h.2.2
+
+
+
+  have linear_eq_iff {a b c : K} (hc : c ≠ 0) :
+      a + c * b = 0 ↔ b = -a / c := by
+    rw [eq_div_iff hc, mul_comm b c]
+    constructor
+    · intro h
+      calc
+        c * b = (a + c * b) - a := by rw [add_comm a, add_sub_cancel_right]
+        _ = -a := by rw [h]; simp
+    · intro h
+      rw [h, add_neg_cancel]
+
+  have card_projective_line (A B C : K)
+      (h : A ≠ 0 ∨ B ≠ 0 ∨ C ≠ 0) :
+      (Finset.univ.filter fun v : (Sum (K × K) (Option K)) => A * x v + B * y v + C * z v = 0).card =
+        Fintype.card K + 1 := by
+    classical
+    by_cases hC : C = 0
+    · by_cases hB : B = 0
+      · have hA : A ≠ 0 := by
+          rcases h with hA | hB' | hC'
+          · exact hA
+          · exact False.elim (hB' hB)
+          · exact False.elim (hC' hC)
+        let f : Option K → (Sum (K × K) (Option K)) := Sum.inr
+        have hi : Function.Injective f := by
+          intro a b hab
+          exact Sum.inr.inj hab
+        rw [← Fintype.card_option]
+        apply card_param _ f hi
+        intro v
+        cases v with
+        | inl p => simp [x, y, hA, hB, hC, f]
+        | inr o => simp [x, hB, hC, f]
+      · let f : Option K → (Sum (K × K) (Option K))
+          | some t => .inl (-A / B, t)
+          | none => .inr none
+        have hi : Function.Injective f := by
+          intro a b hab
+          cases a <;> cases b <;> simpa [f] using hab
+        rw [← Fintype.card_option]
+        apply card_param _ f hi
+        intro v
+        cases v with
+        | inl p =>
+            rcases p with ⟨s, t⟩
+            simp only [x, y, z, mul_one, hC, zero_mul, add_zero, linear_eq_iff hB]
+            constructor
+            · intro hs
+              exact ⟨some t, by simp [f, hs]⟩
+            · rintro ⟨o, ho⟩
+              cases o <;> simp [f] at ho
+              exact ho.1.symm
+        | inr o =>
+            cases o with
+            | none =>
+                constructor
+                · intro _
+                  exact ⟨none, rfl⟩
+                · intro _
+                  simp [x, y, z, hC]
+            | some t =>
+                simp [x, y, z, hB, hC]
+                intro o
+                cases o <;> simp [f]
+    · let f : Option K → (Sum (K × K) (Option K))
+        | some t => .inl (t, -(A + B * t) / C)
+        | none => .inr (some (-B / C))
+      have hi : Function.Injective f := by
+        intro a b hab
+        cases a <;> cases b <;> simp [f] at hab ⊢
+        first | exact hab.1 | exact hab
+      rw [← Fintype.card_option]
+      apply card_param _ f hi
+      intro v
+      cases v with
+      | inl p =>
+          rcases p with ⟨s, t⟩
+          simp only [x, y, z, mul_one, linear_eq_iff hC]
+          constructor
+          · intro ht
+            exact ⟨some s, by simp [f, ht]⟩
+          · rintro ⟨o, ho⟩
+            cases o <;> simp [f] at ho
+            rcases ho with ⟨rfl, ht⟩
+            simpa using ht.symm
+      | inr o =>
+          cases o with
+          | none =>
+              simp [x, y, z, hC]
+              intro o
+              cases o <;> simp [f]
+          | some t =>
+              simp only [x, y, z, mul_zero, mul_one, zero_add, linear_eq_iff hC]
+              constructor
+              · intro ht
+                exact ⟨none, by simp [f, ht]⟩
+              · rintro ⟨o, ho⟩
+                cases o <;> simp [f] at ho
+                exact ho.symm
+
+  have card_neighbors (u : (Sum (K × K) (Option K))) :
+      (Finset.univ.filter fun v : (Sum (K × K) (Option K)) => dot u v = 0).card = Fintype.card K + 1 := by
+    apply card_projective_line
+    cases u with
+    | inl p => simp [x]
+    | inr o => cases o <;> simp [x, y, z]
+
+
+
+  let dotNeg (u v : (Sum (K × K) (Option K))) : K :=
+    x u * x v - y u * y v + z u * z v
+
+  let flipY : (Sum (K × K) (Option K)) → (Sum (K × K) (Option K))
+    | .inl (a,b) => .inl (-a,b)
+    | .inr (some t) => .inr (some (-t))
+    | .inr none => .inr none
+
+  have flipY_inj : Function.Injective flipY := by
+    have hinv (u : (Sum (K × K) (Option K))) : flipY (flipY u) = u := by
+      rcases u with ⟨a,b⟩ | (_ | a) <;> simp [flipY]
+    intro a b h
+    rw [← hinv a, ← hinv b, h]
+
+  have signed_zero (u v : (Sum (K × K) (Option K))) :
+      dotNeg u v = 0 ↔ dot (flipY u) v = 0 := by
+    rcases u with ⟨a,b⟩ | (_ | a)
+    · simp [dotNeg, dot, flipY, x,y,z, neg_mul, sub_eq_add_neg]
+    · simp [dotNeg, dot, flipY, x,y,z]
+    · simp only [dotNeg,dot,flipY,x,y,z,zero_mul,one_mul,zero_add,zero_sub,neg_mul]
+      constructor <;> intro h <;> linear_combination -h
+
+  have signed_symm (u v : (Sum (K × K) (Option K))) : dotNeg u v = dotNeg v u := by
+    dsimp only [dotNeg]
+    ring
+
+
+
+  have from_projective {n h w : ℕ}
+      (hn : n+h=Fintype.card K*(Fintype.card K+1)+1)
+      (D : Finset ((Sum (K × K) (Option K)))) (card : D.card=h)
+      (weight : (∑ i ∈ D, ∑ j ∈ D, (if dotNeg i j=0 then 1 else 0 : ℕ))=w)
+      :
+      ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+        T.card+2*h*(Fintype.card K+1)=(Fintype.card K*(Fintype.card K+1)+1)*(Fintype.card K+1)+w := by
+    classical
+    have sz : Fintype.card ((Sum (K × K) (Option K)))=Fintype.card K*(Fintype.card K+1)+1 := by simp [ Nat.mul_add, Nat.add_assoc]
+    let G := fun i j : (Sum (K × K) (Option K)) => dotNeg i j=0
+    have sy : ∀ i j, G i j ↔ G j i := fun i j => by simp only [G, signed_symm i j]
+    have reg (i : (Sum (K × K) (Option K))) : (∑ j, (if G i j then 1 else 0 : ℕ))=Fintype.card K+1 := by
+      simpa only [G, signed_zero, sum_boole, Nat.cast_id] using card_neighbors (flipY i)
+    have fre : ∀ i k j l, i ≠ k → j ≠ l → ¬(G i j ∧ G i l ∧ G k j ∧ G k l) := by
+      intro i k j l hik hjl ⟨a,b,c,d⟩
+      exact hjl (unique_common_neighbor _ _ _ _ (fun he => hik (flipY_inj he))
+        ((signed_zero _ _).mp a) ((signed_zero _ _).mp c) ((signed_zero _ _).mp b) ((signed_zero _ _).mp d))
+    obtain ⟨T,st,ft,wt⟩ := remove_selected D (show D.card+n=Fintype.card ((Sum (K × K) (Option K))) by omega) G sy reg fre
+    exact ⟨T,st,ft,by simpa only [card,sz,G,weight] using wt⟩
+
+
+  have minor6 :
+      ∃ D : Finset ((Sum (K × K) (Option K))), D.card=6 ∧ (∑ i ∈ D, ∑ j ∈ D, (if dotNeg i j=0 then 1 else 0 : ℕ))=16 := by
+    classical
+    let p0 : (Sum (K × K) (Option K)) := .inr (some (-1))
+    let p1 : (Sum (K × K) (Option K)) := .inr none
+    let p2 : (Sum (K × K) (Option K)) := .inr (some 0)
+    let p3 : (Sum (K × K) (Option K)) := .inl (0,0)
+    let p4 : (Sum (K × K) (Option K)) := .inl (1,-1)
+    let p5 : (Sum (K × K) (Option K)) := .inl (1,0)
+    let D : Finset ((Sum (K × K) (Option K))) := {p0,p1,p2,p3,p4,p5}
+    have h0 : p0 ∉ ({p1,p2,p3,p4,p5} : Finset ((Sum (K × K) (Option K)))) := by simp [p0,p1,p2,p3,p4,p5]
+    have h1 : p1 ∉ ({p2,p3,p4,p5} : Finset ((Sum (K × K) (Option K)))) := by simp [p1,p2,p3,p4,p5]
+    have h2 : p2 ∉ ({p3,p4,p5} : Finset ((Sum (K × K) (Option K)))) := by simp [p2,p3,p4,p5]
+    have h3 : p3 ∉ ({p4,p5} : Finset ((Sum (K × K) (Option K)))) := by simp [p3,p4,p5]
+    have h4 : p4 ∉ ({p5} : Finset ((Sum (K × K) (Option K)))) := by simp [p4,p5]
+    refine ⟨D,?_,?_⟩
+    · simp [D,card_insert_of_notMem h0,card_insert_of_notMem h1,card_insert_of_notMem h2,card_insert_of_notMem h3,card_insert_of_notMem h4]
+    · simp [-Finset.sum_boole,D,sum_insert h0,sum_insert h1,sum_insert h2,sum_insert h3,sum_insert h4,dotNeg,x,y,z,p0,p1,p2,p3,p4,p5,←one_add_one_eq_two]
+
+  have minor7 :
+      ∃ D : Finset ((Sum (K × K) (Option K))), D.card=7 ∧ (∑ i ∈ D, ∑ j ∈ D, (if dotNeg i j=0 then 1 else 0 : ℕ))=(20+(if (2:K)=0 then 1 else 0)) := by
+    classical
+    let p0 : (Sum (K × K) (Option K)) := .inr (some (-1))
+    let p1 : (Sum (K × K) (Option K)) := .inr none
+    let p2 : (Sum (K × K) (Option K)) := .inr (some 0)
+    let p3 : (Sum (K × K) (Option K)) := .inl (0,0)
+    let p4 : (Sum (K × K) (Option K)) := .inl (1,-1)
+    let p5 : (Sum (K × K) (Option K)) := .inl (1,0)
+    let p6 : (Sum (K × K) (Option K)) := .inl (0,1)
+    let D : Finset ((Sum (K × K) (Option K))) := {p0,p1,p2,p3,p4,p5,p6}
+    have h0 : p0 ∉ ({p1,p2,p3,p4,p5,p6} : Finset ((Sum (K × K) (Option K)))) := by simp [p0,p1,p2,p3,p4,p5,p6]
+    have h1 : p1 ∉ ({p2,p3,p4,p5,p6} : Finset ((Sum (K × K) (Option K)))) := by simp [p1,p2,p3,p4,p5,p6]
+    have h2 : p2 ∉ ({p3,p4,p5,p6} : Finset ((Sum (K × K) (Option K)))) := by simp [p2,p3,p4,p5,p6]
+    have h3 : p3 ∉ ({p4,p5,p6} : Finset ((Sum (K × K) (Option K)))) := by simp [p3,p4,p5,p6]
+    have h4 : p4 ∉ ({p5,p6} : Finset ((Sum (K × K) (Option K)))) := by simp [p4,p5,p6]
+    have h5 : p5 ∉ ({p6} : Finset ((Sum (K × K) (Option K)))) := by simp [p5,p6]
+    refine ⟨D,?_,?_⟩
+    · simp [D,card_insert_of_notMem h0,card_insert_of_notMem h1,card_insert_of_notMem h2,card_insert_of_notMem h3,card_insert_of_notMem h4,card_insert_of_notMem h5]
+    · by_cases two : (1:K)+1=0 <;> simp [-Finset.sum_boole,D,sum_insert h0,sum_insert h1,sum_insert h2,sum_insert h3,sum_insert h4,sum_insert h5,dotNeg,x,y,z,p0,p1,p2,p3,p4,p5,p6,←one_add_one_eq_two,two]
+
+
+  rcases hc with rfl|rfl
+  · obtain ⟨D,sz,wt⟩ := minor6
+    simpa using from_projective hn D sz wt
+  · obtain ⟨D,sz,wt⟩ := minor7
+    simpa using from_projective hn D sz wt
+
+theorem six_seven_lower (q n h : ℕ) (hp : IsPrimePow q) (hc : h=6 ∨ h=7)
+    (hn : n+h=q*(q+1)+1) :
+    ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+      (if h=6 then T.card+12*(q+1)=(q*(q+1)+1)*(q+1)+16
+       else (q*(q+1)+1)*(q+1)+20≤T.card+14*(q+1)) := by
+  classical
+  obtain ⟨p,k,pp,hk,rfl⟩ := hp
+  let : Fact p.Prime := ⟨Nat.prime_iff.2 pp⟩
+  let K := GaloisField p k
+  let : Fintype K := Fintype.ofFinite _
+  have size : Fintype.card K=p^k := by rw [←Nat.card_eq_fintype_card]; exact GaloisField.card p k hk.ne'
+  obtain ⟨T,st,rt,wt⟩ := six_and_seven_field K h n hc (by simpa only [size] using hn)
+  rw [size] at wt
+  refine ⟨T,st,rt,?_⟩
+  rcases hc with rfl|rfl
+  · simpa using wt
+  · simp only [show ¬(7:ℕ)=6 by decide, if_false] at wt ⊢
+    omega
+
+end OMA.SixPlane
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+theorem seventh_defect_edges {n q : ℕ} (hq : 6≤q) (hn : n+6=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) (A B : Finset (Fin n))
+    (ha : ∀ i∈A, q<(univ.filter fun j => (i,j)∈S).card)
+    (hb : ∀ j∈B, q<(univ.filter fun i => (i,j)∈S).card) :
+    (∑ j ∈ B,(A.filter fun i => (i,j)∈S).card) ≤
+      (q-6)*B.card + (q-1)*(∑ i : Fin n,(q-(univ.filter fun j => (i,j)∈S).card)) := by
+  classical
+  let R := fun i : Fin n => univ.filter (fun j : Fin n => (i,j)∈S)
+  let C := fun j : Fin n => univ.filter (fun i : Fin n => (i,j)∈S)
+  let e := fun i => q-(R i).card
+  have localBound (j) (hj : j∈B) : (A.filter fun i => (i,j)∈S).card ≤ q-6+∑ i∈C j,e i := by
+    have near := neighborhood_deficits_local S hs (by omega : 1≤q) A ha j
+    have dh := hb j hj
+    have h := Nat.mul_le_mul_left (q-1) (show q+1≤_ from dh)
+    obtain ⟨k,rfl⟩ := Nat.exists_eq_add_of_le hq
+    have N : n=k*k+13*k+36 := by nlinarith only [hn]
+    have N1 : n-1=k*k+13*k+35 := by omega
+    have qm1 : 6+k-1=k+5 := by omega
+    have qm4 : 6+k-6=k := by omega
+    rw [qm1,N1] at near
+    rw [qm1] at h
+    rw [qm4]
+    change _ + _ ≤ _ + ∑ i∈C j,e i at near
+    nlinarith only [near,h]
+  have loss : (∑ j ∈ B,∑ i ∈ C j,e i) ≤ (q-1)*(∑ i,e i) := by
+    calc
+      _ ≤ ∑ j : Fin n,∑ i ∈ C j,e i := sum_le_sum_of_subset (subset_univ B)
+      _ = ∑ i : Fin n,(R i).card*e i := by
+        dsimp [C]
+        simp_rw [sum_filter]
+        rw [sum_comm]
+        apply sum_congr rfl
+        intro i _
+        rw [← sum_filter]
+        simp [R]
+      _ ≤ ∑ i : Fin n,(q-1)*e i := sum_le_sum fun i _ => by
+        by_cases d : (R i).card < q
+        · exact Nat.mul_le_mul_right _ (by omega)
+        · have : e i=0 := Nat.sub_eq_zero_of_le (by omega)
+          simp [this]
+      _ = _ := (mul_sum ..).symm
+  have bound := sum_le_sum localBound
+  simp only [sum_add_distrib,sum_const,smul_eq_mul] at bound
+  rw [Nat.mul_comm (q-6)]
+  exact bound.trans (Nat.add_le_add_left loss _)
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- The two selected rectangles and the pair of tangents needed at each
+small or medium order. Every witness is checked by kernel arithmetic. -/
+theorem seven_numeric_cases {q n H : ℕ} (lo : 21≤q) (hi : q≤126) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) : ∃ k t b d u v : ℕ,
+    k≤n-(q+2) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+    b+(n-(q+2)-k)*d+(q+2)+(n-1)<q*n+H ∧
+    H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) ∧
+    ∀ delta : Fin u, ∃ selector : Fin 2,
+      let D : ℕ := delta
+      let a := q-5
+      let b' := if selector=0 then a-2 else a-1
+      b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-6) ≤ a*(a+1) ∧
+      (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+        (b'*(b'+1)+2*(a-b')*(q-6))*(H+D)+2*(a-b')*((q-1)*D)
+      < 2*a*((q+1)*(H+D))+a*(a+1)*(H+D) := by
+  interval_cases q
+  · have nn : n=456 := by omega
+    have hh : H=324 := by omega
+    rw [nn,hh]
+    exact ⟨326,15,7171,21,14,16,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=500 := by omega
+    have hh : H=361 := by omega
+    rw [nn,hh]
+    exact ⟨361,16,8302,22,15,17,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=546 := by omega
+    have hh : H=400 := by omega
+    rw [nn,hh]
+    exact ⟨399,17,9575,23,15,18,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=594 := by omega
+    have hh : H=441 := by omega
+    rw [nn,hh]
+    exact ⟨439,18,10974,24,16,19,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=644 := by omega
+    have hh : H=484 := by omega
+    rw [nn,hh]
+    exact ⟨481,19,12505,25,16,20,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=696 := by omega
+    have hh : H=529 := by omega
+    rw [nn,hh]
+    exact ⟨526,20,14201,26,17,21,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=750 := by omega
+    have hh : H=576 := by omega
+    rw [nn,hh]
+    exact ⟨572,21,16015,27,17,22,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=806 := by omega
+    have hh : H=625 := by omega
+    rw [nn,hh]
+    exact ⟨620,22,17979,28,18,23,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=864 := by omega
+    have hh : H=676 := by omega
+    rw [nn,hh]
+    exact ⟨671,23,20129,29,18,24,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=924 := by omega
+    have hh : H=729 := by omega
+    rw [nn,hh]
+    exact ⟨723,24,22412,30,19,25,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=986 := by omega
+    have hh : H=784 := by omega
+    rw [nn,hh]
+    exact ⟨778,25,24895,31,19,26,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1050 := by omega
+    have hh : H=841 := by omega
+    rw [nn,hh]
+    exact ⟨834,26,27521,32,20,27,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1116 := by omega
+    have hh : H=900 := by omega
+    rw [nn,hh]
+    exact ⟨893,27,30361,33,20,28,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1184 := by omega
+    have hh : H=961 := by omega
+    rw [nn,hh]
+    exact ⟨953,28,33354,34,21,29,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1254 := by omega
+    have hh : H=1024 := by omega
+    rw [nn,hh]
+    exact ⟨1016,29,36575,35,22,30,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1326 := by omega
+    have hh : H=1089 := by omega
+    rw [nn,hh]
+    exact ⟨1080,30,39959,36,17,30,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1400 := by omega
+    have hh : H=1156 := by omega
+    rw [nn,hh]
+    exact ⟨1147,31,43585,37,15,31,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1476 := by omega
+    have hh : H=1225 := by omega
+    rw [nn,hh]
+    exact ⟨1215,32,47384,38,14,32,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1554 := by omega
+    have hh : H=1296 := by omega
+    rw [nn,hh]
+    exact ⟨1286,33,51439,39,14,33,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1634 := by omega
+    have hh : H=1369 := by omega
+    rw [nn,hh]
+    exact ⟨1358,34,55677,40,13,34,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1716 := by omega
+    have hh : H=1444 := by omega
+    rw [nn,hh]
+    exact ⟨1433,35,60185,41,13,35,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1800 := by omega
+    have hh : H=1521 := by omega
+    rw [nn,hh]
+    exact ⟨1509,36,64886,42,12,36,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1886 := by omega
+    have hh : H=1600 := by omega
+    rw [nn,hh]
+    exact ⟨1588,37,69871,43,12,37,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=1974 := by omega
+    have hh : H=1681 := by omega
+    rw [nn,hh]
+    exact ⟨1668,38,75059,44,12,38,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2064 := by omega
+    have hh : H=1764 := by omega
+    rw [nn,hh]
+    exact ⟨1751,39,80545,45,11,39,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2156 := by omega
+    have hh : H=1849 := by omega
+    rw [nn,hh]
+    exact ⟨1835,40,86244,46,11,40,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2250 := by omega
+    have hh : H=1936 := by omega
+    rw [nn,hh]
+    exact ⟨1922,41,92255,47,11,41,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2346 := by omega
+    have hh : H=2025 := by omega
+    rw [nn,hh]
+    exact ⟨2011,42,98537,48,11,42,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2444 := by omega
+    have hh : H=2116 := by omega
+    rw [nn,hh]
+    exact ⟨2095,42,104749,49,10,43,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2544 := by omega
+    have hh : H=2209 := by omega
+    rw [nn,hh]
+    exact ⟨2185,43,111434,50,10,44,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2646 := by omega
+    have hh : H=2304 := by omega
+    rw [nn,hh]
+    exact ⟨2278,44,118455,51,10,45,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2750 := by omega
+    have hh : H=2401 := by omega
+    rw [nn,hh]
+    exact ⟨2373,45,125768,52,10,46,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2856 := by omega
+    have hh : H=2500 := by omega
+    rw [nn,hh]
+    exact ⟨2470,46,133379,53,10,47,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=2964 := by omega
+    have hh : H=2601 := by omega
+    rw [nn,hh]
+    exact ⟨2569,47,141294,54,10,48,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3074 := by omega
+    have hh : H=2704 := by omega
+    rw [nn,hh]
+    exact ⟨2671,48,149575,55,10,49,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3186 := by omega
+    have hh : H=2809 := by omega
+    rw [nn,hh]
+    exact ⟨2774,49,158117,56,10,50,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3300 := by omega
+    have hh : H=2916 := by omega
+    rw [nn,hh]
+    exact ⟨2880,50,167039,57,10,51,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3416 := by omega
+    have hh : H=3025 := by omega
+    rw [nn,hh]
+    exact ⟨2987,51,176232,58,9,52,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3534 := by omega
+    have hh : H=3136 := by omega
+    rw [nn,hh]
+    exact ⟨3097,52,185819,59,9,53,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3654 := by omega
+    have hh : H=3249 := by omega
+    rw [nn,hh]
+    exact ⟨3209,53,195748,60,9,54,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3776 := by omega
+    have hh : H=3364 := by omega
+    rw [nn,hh]
+    exact ⟨3323,54,206025,61,9,55,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=3900 := by omega
+    have hh : H=3481 := by omega
+    rw [nn,hh]
+    exact ⟨3438,55,216593,62,9,56,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4026 := by omega
+    have hh : H=3600 := by omega
+    rw [nn,hh]
+    exact ⟨3556,56,227583,63,9,57,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4154 := by omega
+    have hh : H=3721 := by omega
+    rw [nn,hh]
+    exact ⟨3676,57,238939,64,9,58,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4284 := by omega
+    have hh : H=3844 := by omega
+    rw [nn,hh]
+    exact ⟨3798,58,250667,65,9,59,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4416 := by omega
+    have hh : H=3969 := by omega
+    rw [nn,hh]
+    exact ⟨3921,59,262706,66,9,60,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4550 := by omega
+    have hh : H=4096 := by omega
+    rw [nn,hh]
+    exact ⟨4047,60,275195,67,9,61,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4686 := by omega
+    have hh : H=4225 := by omega
+    rw [nn,hh]
+    exact ⟨4175,61,288074,68,9,62,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4824 := by omega
+    have hh : H=4356 := by omega
+    rw [nn,hh]
+    exact ⟨4305,62,301349,69,9,63,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=4964 := by omega
+    have hh : H=4489 := by omega
+    rw [nn,hh]
+    exact ⟨4437,63,315026,70,9,64,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=5106 := by omega
+    have hh : H=4624 := by omega
+    rw [nn,hh]
+    exact ⟨4571,64,329111,71,9,65,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=5250 := by omega
+    have hh : H=4761 := by omega
+    rw [nn,hh]
+    exact ⟨4707,65,343610,72,9,66,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=5396 := by omega
+    have hh : H=4900 := by omega
+    rw [nn,hh]
+    exact ⟨4844,66,358455,73,9,67,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=5544 := by omega
+    have hh : H=5041 := by omega
+    rw [nn,hh]
+    exact ⟨4984,67,373799,74,9,68,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=5694 := by omega
+    have hh : H=5184 := by omega
+    rw [nn,hh]
+    exact ⟨5126,68,389575,75,8,69,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=5846 := by omega
+    have hh : H=5329 := by omega
+    rw [nn,hh]
+    exact ⟨5270,69,405789,76,8,70,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6000 := by omega
+    have hh : H=5476 := by omega
+    rw [nn,hh]
+    exact ⟨5416,70,422447,77,8,71,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6156 := by omega
+    have hh : H=5625 := by omega
+    rw [nn,hh]
+    exact ⟨5564,71,439555,78,8,72,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6314 := by omega
+    have hh : H=5776 := by omega
+    rw [nn,hh]
+    exact ⟨5714,72,457119,79,8,73,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6474 := by omega
+    have hh : H=5929 := by omega
+    rw [nn,hh]
+    exact ⟨5866,73,475145,80,8,74,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6636 := by omega
+    have hh : H=6084 := by omega
+    rw [nn,hh]
+    exact ⟨6020,74,493639,81,8,75,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6800 := by omega
+    have hh : H=6241 := by omega
+    rw [nn,hh]
+    exact ⟨6176,75,512607,82,8,76,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=6966 := by omega
+    have hh : H=6400 := by omega
+    rw [nn,hh]
+    exact ⟨6333,76,531971,83,8,77,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=7134 := by omega
+    have hh : H=6561 := by omega
+    rw [nn,hh]
+    exact ⟨6493,77,551904,84,8,78,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=7304 := by omega
+    have hh : H=6724 := by omega
+    rw [nn,hh]
+    exact ⟨6655,78,572329,85,8,79,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=7476 := by omega
+    have hh : H=6889 := by omega
+    rw [nn,hh]
+    exact ⟨6819,79,593252,86,8,80,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=7650 := by omega
+    have hh : H=7056 := by omega
+    rw [nn,hh]
+    exact ⟨6985,80,614679,87,8,81,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=7826 := by omega
+    have hh : H=7225 := by omega
+    rw [nn,hh]
+    exact ⟨7153,81,636616,88,8,82,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=8004 := by omega
+    have hh : H=7396 := by omega
+    rw [nn,hh]
+    exact ⟨7323,82,659069,89,8,83,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=8184 := by omega
+    have hh : H=7569 := by omega
+    rw [nn,hh]
+    exact ⟨7495,83,682044,90,8,84,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=8366 := by omega
+    have hh : H=7744 := by omega
+    rw [nn,hh]
+    exact ⟨7669,84,705547,91,8,85,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=8550 := by omega
+    have hh : H=7921 := by omega
+    rw [nn,hh]
+    exact ⟨7845,85,729584,92,8,86,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=8736 := by omega
+    have hh : H=8100 := by omega
+    rw [nn,hh]
+    exact ⟨8023,86,754161,93,8,87,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=8924 := by omega
+    have hh : H=8281 := by omega
+    rw [nn,hh]
+    exact ⟨8203,87,779284,94,8,88,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=9114 := by omega
+    have hh : H=8464 := by omega
+    rw [nn,hh]
+    exact ⟨8385,88,804959,95,8,89,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=9306 := by omega
+    have hh : H=8649 := by omega
+    rw [nn,hh]
+    exact ⟨8569,89,831192,96,8,90,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=9500 := by omega
+    have hh : H=8836 := by omega
+    rw [nn,hh]
+    exact ⟨8755,90,857989,97,8,91,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=9696 := by omega
+    have hh : H=9025 := by omega
+    rw [nn,hh]
+    exact ⟨8943,91,885356,98,8,92,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=9894 := by omega
+    have hh : H=9216 := by omega
+    rw [nn,hh]
+    exact ⟨9133,92,913299,99,8,93,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=10094 := by omega
+    have hh : H=9409 := by omega
+    rw [nn,hh]
+    exact ⟨9324,93,941723,100,8,94,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=10296 := by omega
+    have hh : H=9604 := by omega
+    rw [nn,hh]
+    exact ⟨9518,94,970835,101,8,95,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=10500 := by omega
+    have hh : H=9801 := by omega
+    rw [nn,hh]
+    exact ⟨9714,95,1000541,102,8,96,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=10706 := by omega
+    have hh : H=10000 := by omega
+    rw [nn,hh]
+    exact ⟨9912,96,1030847,103,8,97,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=10914 := by omega
+    have hh : H=10201 := by omega
+    rw [nn,hh]
+    exact ⟨10112,97,1061759,104,8,98,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=11124 := by omega
+    have hh : H=10404 := by omega
+    rw [nn,hh]
+    exact ⟨10314,98,1093283,105,8,99,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=11336 := by omega
+    have hh : H=10609 := by omega
+    rw [nn,hh]
+    exact ⟨10518,99,1125425,106,8,100,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=11550 := by omega
+    have hh : H=10816 := by omega
+    rw [nn,hh]
+    exact ⟨10724,100,1158191,107,8,101,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=11766 := by omega
+    have hh : H=11025 := by omega
+    rw [nn,hh]
+    exact ⟨10932,101,1191587,108,8,102,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=11984 := by omega
+    have hh : H=11236 := by omega
+    rw [nn,hh]
+    exact ⟨11142,102,1225619,109,8,103,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=12204 := by omega
+    have hh : H=11449 := by omega
+    rw [nn,hh]
+    exact ⟨11354,103,1260293,110,8,104,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=12426 := by omega
+    have hh : H=11664 := by omega
+    rw [nn,hh]
+    exact ⟨11568,104,1295615,111,8,105,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=12650 := by omega
+    have hh : H=11881 := by omega
+    rw [nn,hh]
+    exact ⟨11784,105,1331591,112,8,106,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=12876 := by omega
+    have hh : H=12100 := by omega
+    rw [nn,hh]
+    exact ⟨12002,106,1368227,113,8,107,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=13104 := by omega
+    have hh : H=12321 := by omega
+    rw [nn,hh]
+    exact ⟨12222,107,1405529,114,8,108,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=13334 := by omega
+    have hh : H=12544 := by omega
+    rw [nn,hh]
+    exact ⟨12444,108,1443503,115,8,109,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=13566 := by omega
+    have hh : H=12769 := by omega
+    rw [nn,hh]
+    exact ⟨12668,109,1482155,116,8,110,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=13800 := by omega
+    have hh : H=12996 := by omega
+    rw [nn,hh]
+    exact ⟨12894,110,1521491,117,8,111,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=14036 := by omega
+    have hh : H=13225 := by omega
+    rw [nn,hh]
+    exact ⟨13122,111,1561517,118,8,112,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=14274 := by omega
+    have hh : H=13456 := by omega
+    rw [nn,hh]
+    exact ⟨13352,112,1602239,119,8,113,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=14514 := by omega
+    have hh : H=13689 := by omega
+    rw [nn,hh]
+    exact ⟨13584,113,1643663,120,8,114,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=14756 := by omega
+    have hh : H=13924 := by omega
+    rw [nn,hh]
+    exact ⟨13818,114,1685795,121,8,115,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=15000 := by omega
+    have hh : H=14161 := by omega
+    rw [nn,hh]
+    exact ⟨14054,115,1728641,122,8,116,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=15246 := by omega
+    have hh : H=14400 := by omega
+    rw [nn,hh]
+    exact ⟨14292,116,1772207,123,8,117,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=15494 := by omega
+    have hh : H=14641 := by omega
+    rw [nn,hh]
+    exact ⟨14532,117,1816499,124,8,118,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=15744 := by omega
+    have hh : H=14884 := by omega
+    rw [nn,hh]
+    exact ⟨14774,118,1861523,125,8,119,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+  · have nn : n=15996 := by omega
+    have hh : H=15129 := by omega
+    rw [nn,hh]
+    exact ⟨15018,119,1907285,126,8,120,by decide,by decide,by decide,by decide,by decide,by decide,by decide⟩
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- LDJAI previously established the seven-deletion upper bound for q≥127.
+The two-tangent certificate below connects that range with the finite cases. -/
+theorem seven_large_parameters {q n H : ℕ} (lo : 127≤q) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) : ∃ k t b d u v : ℕ,
+    k≤n-(q+2) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+    b+(n-(q+2)-k)*d+(q+2)+(n-1)<q*n+H ∧
+    H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) ∧
+    ∀ delta : Fin u, ∃ selector : Fin 2,
+      let D : ℕ := delta
+      let a := q-5
+      let b' := if selector=0 then a-2 else a-1
+      b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-6) ≤ a*(a+1) ∧
+      (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+        (b'*(b'+1)+2*(a-b')*(q-6))*(H+D)+2*(a-b')*((q-1)*D)
+      < 2*a*((q+1)*(H+D))+a*(a+1)*(H+D) := by
+  obtain ⟨x,rfl⟩ := Nat.exists_eq_add_of_le lo
+  have nn : n=x*x+255*x+16250 := by nlinarith only [hn]
+  have hh : H=x*x+248*x+15376 := by nlinarith only [hH]
+  let k := H+5
+  let b := (127+x)*k+(H+4)
+  let v := 121+x
+  refine ⟨k,v,b,127+x,7,v,?_,?_,?_,?_,?_,?_,?_⟩
+  · dsimp [k]; omega
+  · have square : k*k-k=k*(H+4) := by
+      dsimp [k]
+      rw [show (H+5)*(H+5)=(H+5)*(H+4)+(H+5) by ring, Nat.add_sub_cancel]
+    have n1 : n-1=x*x+255*x+16249 := by omega
+    rw [square,n1]
+    dsimp [k,v,b]
+    rw [hh]
+    nlinarith
+  · dsimp [k,b]; nlinarith
+  · have rem : n-(127+x+2)-k=6*x+740 := by dsimp [k]; omega
+    have n1 : n-1=x*x+255*x+16249 := by omega
+    rw [rem,n1]
+    dsimp [k,b]
+    rw [hh,nn]
+    nlinarith
+  · omega
+  · have square : (H+7)*(H+7)-(H+7)=(H+7)*(H+6) := by
+      rw [show (H+7)*(H+7)=(H+7)*(H+6)+(H+7) by ring, Nat.add_sub_cancel]
+    rw [square,hh,nn]
+    dsimp [v]
+    nlinarith
+  · rintro ⟨D,hD⟩
+    refine ⟨0,?_⟩
+    have qm5 : 127+x-5=x+122 := by omega
+    have qm6 : 127+x-6=x+121 := by omega
+    have bm : x+122-2=x+120 := by omega
+    have delta : x+122-(x+120)=2 := by omega
+    have delta2 : 127+x-1=x+126 := by omega
+    simp only [if_true,qm5,qm6,bm,delta,delta2]
+    refine ⟨by omega,?_,?_⟩
+    · nlinarith
+    · have pos : 1≤ H+D := by omega
+      have eq := Nat.sub_add_cancel (Nat.le_mul_self (H+D))
+      rw [hh] at eq ⊢
+      rw [nn]
+      interval_cases D <;> nlinarith only [eq,Nat.zero_le x]
+
+theorem seven_all_parameters {q n H : ℕ} (lo : 21≤q) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) : ∃ k t b d u v : ℕ,
+    k≤n-(q+2) ∧ k*k-k+(n-1)*(t*(t+1))<2*t*(b+1) ∧ b<k*(d+1) ∧
+    b+(n-(q+2)-k)*d+(q+2)+(n-1)<q*n+H ∧
+    H+2*u≤n ∧ (H+u)*(H+u)-(H+u)+n*(v*(v+1)) < 2*v*((q+1)*(H+u)) ∧
+    ∀ delta : Fin u, ∃ selector : Fin 2,
+      let D : ℕ := delta
+      let a := q-5
+      let b' := if selector=0 then a-2 else a-1
+      b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-6) ≤ a*(a+1) ∧
+      (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+        (b'*(b'+1)+2*(a-b')*(q-6))*(H+D)+2*(a-b')*((q-1)*D)
+      < 2*a*((q+1)*(H+D))+a*(a+1)*(H+D) := by
+  by_cases hi : q≤126
+  · exact seven_numeric_cases lo hi hn hH
+  · exact seven_large_parameters (by omega) hn hH
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+private theorem seven_row_cap {q n H : ℕ} (lo : 21≤q) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) (S : Finset (Fin n × Fin n)) (hs : RectFree S)
+    (he : S.card=q*n+H) (x : Fin n) : (univ.filter fun j => (x,j)∈S).card ≤ q+1 := by
+  classical
+  by_contra! heavy
+  obtain ⟨T,R,C,free,r,c,supp,total⟩ := heavy_row_trim (by nlinarith [Nat.mul_le_mul lo lo] : 2≤n) S hs x
+    (show q+2 ≤ _ from heavy)
+  obtain ⟨k,t,b,d,u,v,ak,cut,fl,small,_,_,_⟩ := seven_all_parameters lo hn hH
+  have cap := supported_cap (k:=k) (t:=t) (b:=b) (d:=d) T free R C supp
+    (by rw [c];exact ak) (by rw [r];exact cut) fl
+  rw [c] at cap
+  omega
+
+private theorem seven_contradiction {q n H D D' : ℕ} (lo : 21≤q) (hn : n+6=q*(q+1))
+    (hH : H+6*q=q*q+9) (S : Finset (Fin n × Fin n)) (hs : RectFree S) (he : S.card=q*n+H)
+    (rowcap : ∀ i, (univ.filter fun j => (i,j)∈S).card≤q+1)
+    (hD : D=(∑ i : Fin n, (q-(univ.filter fun j => (i,j)∈S).card))) (order : D≤D')
+    (rowhigh : (univ.filter fun i => q < (univ.filter fun j => (i,j)∈S).card).card=H+D)
+    (colhigh : (univ.filter fun j => q < (univ.filter fun i => (i,j)∈S).card).card=H+D') : False := by
+  classical
+  obtain ⟨k,t,b,d,u,v,_,_,_,_,room,strict,cert⟩ := seven_all_parameters lo hn hH
+  have selected (A : Finset (Fin n)) (sz : A.card=H+u) :
+      (∑ i ∈ A,(univ.filter fun j => (i,j)∈S).card)<(q+1)*(H+u) := by
+    have z := rectangular_bound A S hs v
+    rw [sz] at z
+    by_contra! larger
+    exact strict.not_ge ((Nat.mul_le_mul_left (2*v) larger).trans z)
+  have du := deficit_of_selection _ (by omega : 1≤q) (by omega : H+u≤n) (by omega)
+    ((OMA.R_oeis_a352801_R1.rowCount S).trans he) selected
+  rw [← hD] at du
+  obtain ⟨s,sc⟩ := cert ⟨D,by omega⟩
+  let a := q-5
+  let b' := if s=0 then a-2 else a-1
+  change b'≤a ∧ b'*(b'+1)+2*(a-b')*(q-6) ≤ a*(a+1) ∧ _ at sc
+  obtain ⟨ba,coeff,gap⟩ := sc
+  change (H+D)*(H+D)-(H+D)+n*(a*(a+1))+
+    (b'*(b'+1)+2*(a-b')*(q-6))*(H+D)+2*(a-b')*((q-1)*D) <
+    2*a*((q+1)*(H+D))+a*(a+1)*(H+D) at gap
+  let A := univ.filter fun i => q < (univ.filter fun j => (i,j)∈S).card
+  let B := univ.filter fun j => q < (univ.filter fun i => (i,j)∈S).card
+  have hA : A.card=H+D := rowhigh
+  have hB : B.card=H+D' := colhigh
+  have wt : (∑ i ∈ A, (univ.filter fun j => (i,j)∈S).card)=(q+1)*(H+D) := by
+    have eq := sum_congr (s₂:=A) rfl (fun i hi => show (univ.filter fun j => (i,j)∈S).card=q+1 by
+      have w := rowcap i
+      have v := (mem_filter.mp hi).2
+      change q<(univ.filter fun j => (i,j)∈S).card at v
+      omega)
+    simpa only [sum_const,smul_eq_mul,hA,Nat.mul_comm] using eq
+  have inside := seventh_defect_edges (by omega : 6≤q) hn S hs A B (fun _ i => (mem_filter.mp i).2) (fun _ i => (mem_filter.mp i).2)
+  rw [hB,←hD] at inside
+  have scaled := Nat.mul_le_mul_left (2*(a-b')) inside
+  have pairs := sixth_mixed ba A B S hs
+  rw [wt,hA,hB] at pairs
+  obtain ⟨r,hr⟩ := Nat.exists_eq_add_of_le order
+  have extra := Nat.mul_le_mul_right r coeff
+  rw [hr] at pairs scaled
+  nlinarith only [pairs,scaled,gap,extra]
+
+/-- Upper bound for unrestricted square rectangle-free boards with seven deletions,
+at every integer parameter q≥21. -/
+theorem seventh_upper {q n : ℕ} (lo : 21≤q) (hn : n+6=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) : S.card+12*q ≤ q^3+2*q^2+8 := by
+  classical
+  by_contra! larger
+  let H := q*q+9-6*q
+  have hH : H+6*q=q*q+9 := Nat.sub_add_cancel (by nlinarith [Nat.mul_le_mul_left q lo])
+  have want : q*n+H ≤ S.card := by nlinarith [congrArg (fun z => q*z) hn]
+  obtain ⟨V,sub,he⟩ := exists_subset_card_eq (s:=S) want
+  have hv : RectFree V := fun i k j l ik jl z => hs i k j l ik jl
+    ⟨sub z.1,sub z.2.1,sub z.2.2.1,sub z.2.2.2⟩
+  obtain ⟨W,hw,size,flip⟩ := transpose_matrix V hv
+  have heW := size.symm.trans he
+  let row := fun (U : Finset (Fin n × Fin n)) (i : Fin n) =>
+    (univ.filter fun j : Fin n => (i,j)∈U).card
+  let defect := fun (U : Finset (Fin n × Fin n)) => ∑ i : Fin n, (q-row U i)
+  have dir (U T : Finset (Fin n × Fin n)) (hu : RectFree U) (ht : RectFree T)
+      (eu : U.card=q*n+H) (et : T.card=q*n+H)
+      (tr : ∀ i j : Fin n, (i,j)∈T ↔ (j,i)∈U) (order : defect U ≤ defect T) : False := by
+    have cap := seven_row_cap lo hn hH U hu eu
+    have cap' := seven_row_cap lo hn hH T ht et
+    have highU := degree_deficit_count (row U) ((OMA.R_oeis_a352801_R1.rowCount U).trans eu) cap
+    have highT := degree_deficit_count (row T) ((OMA.R_oeis_a352801_R1.rowCount T).trans et) cap'
+    have col : (univ.filter fun j => q < (univ.filter fun i => (i,j)∈U).card).card = H + defect T := by
+      convert highT using 1
+      dsimp [row]
+      simp_rw [tr]
+    exact seven_contradiction lo hn hH U hu eu cap rfl order highU col
+  by_cases d : defect V ≤ defect W
+  · exact dir V W hv hw he heW flip d
+  · exact dir W V hw hv heW he (fun i j => (flip j i).symm) (Nat.le_of_not_ge d)
+
+end OMA.PuncturedPolarity
+
+namespace OMA.PuncturedPolarity
+open Finset OMA.S_oeis_a352801
+
+/-- For every integer order parameter q≥2, the potential seven-deletion
+weight is an upper bound on every square rectangle-free board. -/
+theorem seventh_upper_all {q n : ℕ} (lo : 2≤q) (hn : n+6=q*(q+1))
+    (S : Finset (Fin n × Fin n)) (hs : RectFree S) : S.card+12*q≤q^3+2*q^2+8 := by
+  by_cases big : 21≤q
+  · exact seventh_upper big hn S hs
+  by_cases mid : 6≤q
+  · exact seventh_middle_upper mid (by omega) hn S hs
+  interval_cases q
+  · have sz : n=0 := by omega
+    subst n
+    have := seventh_order_zero S
+    omega
+  · have sz : n=6 := by omega
+    subst n
+    have := seventh_order6 S hs
+    omega
+  · have sz : n=14 := by omega
+    subst n
+    have := seventh_order14 S hs
+    omega
+  · have sz : n=24 := by omega
+    subst n
+    have := seventh_order24 S hs
+    omega
+
+end OMA.PuncturedPolarity
+
+namespace OMA.R_oeis_a352801_R1_H2_R1
+open Finset OMA.S_oeis_a352801 OMA.PuncturedPolarity
+
+/-- The unrestricted six-deletion extremum is attained symmetrically.
+The Fano-plane order at q=3 contributes the unique correction. -/
+theorem sixth_deletion_exact (q n : ℕ) (hp : IsPrimePow q) (hn : n+5=q*(q+1)) :
+    ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+      T.card+10*q=q^3+2*q^2+5+(if q=3 then 1 else 0) ∧
+      ∀ S : Finset (Fin n × Fin n), RectFree S → S.card≤T.card := by
+  classical
+  have attain : ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+      T.card+10*q=q^3+2*q^2+5+(if q=3 then 1 else 0) := by
+    by_cases three : q=3
+    · subst q
+      have sz : n=7 := by omega
+      subst n
+      obtain ⟨T,sy,fr,rows,_,_⟩ := singer_graph 2 ⟨2,1, Nat.prime_iff.mp Nat.prime_two,by decide,rfl⟩
+      refine ⟨T,sy,fr,?_⟩
+      have count := (OMA.R_oeis_a352801_R1.rowCount T).symm
+      simp only [rows,sum_const,card_univ,Fintype.card_fin,smul_eq_mul] at count
+      norm_num at count ⊢
+      omega
+    · obtain ⟨T,sy,fr,wt⟩ := OMA.SixPlane.six_seven_lower q n 6 hp (Or.inl rfl) (by omega)
+      refine ⟨T,sy,fr,?_⟩
+      change T.card+12*(q+1)=(q*(q+1)+1)*(q+1)+16 at wt
+      rw [if_neg three]
+      nlinarith
+  obtain ⟨T,sy,fr,sz⟩ := attain
+  refine ⟨T,sy,fr,sz,fun S hs => ?_⟩
+  have := sixth_upper_with_exception hp.one_lt hn S hs
+  omega
+
+/-- In characteristic two the seven-point minor is a Fano subplane,
+and meets the unrestricted extremum as soon as the upper estimate applies. -/
+theorem seventh_deletion_two (e n : ℕ) (hk : e≠0)
+    (hn : n+6=2^e*(2^e+1)) :
+    ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+      T.card+12*(2^e)=(2^e)^3+2*(2^e)^2+8 ∧
+      ∀ S : Finset (Fin n × Fin n), RectFree S → S.card≤T.card := by
+  classical
+  let K := GaloisField 2 e
+  let : Fintype K := Fintype.ofFinite _
+  have size : Fintype.card K=2^e := by rw [←Nat.card_eq_fintype_card]; exact GaloisField.card 2 e hk
+  have char : (2:K)=0 := CharTwo.two_eq_zero
+  obtain ⟨T,sy,fr,wt⟩ := OMA.SixPlane.six_and_seven_field K 7 n (Or.inr rfl) (by rw [size];omega)
+  rw [size] at wt
+  simp only [show ¬(7:ℕ)=6 by decide, if_false, if_pos char] at wt
+  have card : T.card+12*(2^e)=(2^e)^3+2*(2^e)^2+8 := by nlinarith only [wt]
+  refine ⟨T,sy,fr,card,fun S hs => ?_⟩
+  have lower : 2≤2^e := by
+    exact Nat.pow_le_pow_right (by decide : 0<2) (by omega : 1≤e)
+  have := seventh_upper_all lower hn S hs
+  omega
+
+/-- At every prime power q the symmetric and unrestricted maxima for
+seven deletions each lie in one common interval of two successive integers. -/
+theorem seventh_deletion_interval (q n : ℕ) (hp : IsPrimePow q) (hn : n+6=q*(q+1)) :
+    ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧
+      q^3+2*q^2+7≤T.card+12*q ∧
+      ∀ S : Finset (Fin n × Fin n), RectFree S → S.card+12*q≤q^3+2*q^2+8 := by
+  obtain ⟨T,sy,fr,wt⟩ := OMA.SixPlane.six_seven_lower q n 7 hp (Or.inr rfl) (by omega)
+  simp only [show ¬(7:ℕ)=6 by decide, if_false] at wt
+  exact ⟨T,sy,fr,by nlinarith only [wt],fun S hs => seventh_upper_all hp.one_lt hn S hs⟩
+
+end OMA.R_oeis_a352801_R1_H2_R1
+
+namespace OMA.R_oeis_a352801_R1_H2_R1
+open Finset OMA.S_oeis_a352801 OMA.PuncturedPolarity
+
 /-- Unresolved matrices inside the remaining punctured-plane bands are those
 beating the symmetric witness constructed for that order. -/
-def H1 : Prop := ∀ q k n : ℕ, IsPrimePow q → 5≤k → k≤q+1 → 6≤n → n+k=q*(q+1) →
+def H1 : Prop := ∀ q k n : ℕ, IsPrimePow q → 6≤k → k≤q+1 → 6≤n → n+k=q*(q+1) →
+  (k=6 → ∀ e : ℕ, q≠2^e) →
   ∀ S : Finset (Fin n × Fin n), RectFree S →
-    (q*(q+1)+1)*(q+1)+3*k < S.card+2*(k+1)*(q+1) →
+    (q*(q+1)+1)*(q+1)+(if k=6 then 20 else 3*k) < S.card+2*(k+1)*(q+1) →
     ∃ T : Finset (Fin n × Fin n), Symm T ∧ RectFree T ∧ S.card≤T.card
 
 /-- Orders outside all available projective-plane and punctured-plane windows. -/
@@ -3114,11 +5663,29 @@ theorem main : H1 → H2 → OMA.R_oeis_a352801_R1.H2 := by
     · subst k
       obtain ⟨T, symm, hT, _, best⟩ := fifth_deletion_exact q n prime order
       exact ⟨T,symm,hT,best S free⟩
+    by_cases sixth : k=5
+    · subst k
+      obtain ⟨T,st,ft,_,best⟩ := sixth_deletion_exact q n prime order
+      exact ⟨T,st,ft,best S free⟩
+    by_cases sev : k=6
+    · subst k
+      by_cases done : ∃ e : ℕ, q=2^e
+      · obtain ⟨e,rfl⟩ := done
+        have ne : e≠0 := by rintro rfl; have h := prime.one_lt; norm_num at h
+        obtain ⟨T,st,ft,_,best⟩ := seventh_deletion_two e n ne order
+        exact ⟨T,st,ft,best S free⟩
+      obtain ⟨T,st,ft,wt⟩ := OMA.SixPlane.six_seven_lower q n 7 prime (Or.inr rfl) (by omega)
+      simp only [show ¬(7:ℕ)=6 by decide, if_false] at wt
+      by_cases good : S.card≤T.card
+      · exact ⟨T,st,ft,good⟩
+      apply inside q 6 n prime (by decide) limit hn order (fun _ e eq => done ⟨e,eq⟩) S free
+      simp only [if_true]
+      omega
     obtain ⟨T,symm,hT,wt⟩ := punctured_family q k n prime limit order
     rw [if_neg (by omega : k≠0)] at wt
     by_cases h : S.card ≤ T.card
     · exact ⟨T,symm,hT,h⟩
-    · exact inside q k n prime (by omega) limit hn order S free (by omega)
+    · exact inside q k n prime (by omega) limit hn order (fun eq => (sev eq).elim) S free (by rw [if_neg sev]; omega)
   · exact outside n hn noPlane (fun q k prime bound he => window ⟨q,k,prime,bound,he⟩) S free
 
 end OMA.R_oeis_a352801_R1_H2_R1
