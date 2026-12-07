@@ -27,3 +27,5 @@ For a single window, assign its positive-balance coordinates the largest weight 
 For the independent-coefficient variant with all coatoms present, the universal inequality fails from codimension six onward. [A simultaneous counterexample](CoefficientObstruction.md)
 
 In codimension five, the inequality for arbitrary coefficients also holds when there is a unique missing coatom, or when precisely two coatoms are missing and the two coordinates occur together in every member. [One missing coatom](OneMissing.md) · [Two twin coordinates](TwinCoatoms.md)
+
+The subsequent direct Lean proof gives the inequality for all four two-missing configurations, including disjoint forced partners, a shared partner, a chain, and a two-cycle. [Proof and weights](TwoMissing.md) · [Exact standalone child proof](proofs/mo-514705.R1.H2.R1.H2.R1.H2.R2.H1.R1.H1.lean)
