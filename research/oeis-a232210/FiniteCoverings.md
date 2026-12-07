@@ -34,4 +34,25 @@ Every candidate prefix is itself one of those primes. For each of the 54 candida
 
 For any fixed \(K\) the same argument bounds every search involved. Put \(B=2^{K-1}\). Each prime in an irredundant cover, including the prefix, is smaller than \(10^B\). All its periods divide \(B!\), so coverage, overlap and private exponents can be tested within one period. If a covered extension is prime, it must equal a member of the cover. Its length is therefore less than \(B\). The submitted reduction splits the remaining finite tests for \(K\ge9\) into partitions and covers with an overlap. Its converse proves their equivalence to the exact finite-covering step. A prime extension for either proposed exceptional prefix remains open. [Exact Lean file](oeis-a232210.R2.H1.R1.lean)
 
+## How often can a small cover occur?
+
+For an integer \(K\ge1\), let \(\mathcal P_K\) be the prime prefixes other than 3 that admit an eventual cover with at most \(K\) primes. Every member divides \(10^m-1\) for some positive integer \(m\) with \(f(m)\le K-1\). This makes \(\mathcal P_K\) finite, and the product of its distinct primes divides \(\prod_{f(m)\le K-1}(10^m-1)\).
+
+Put \(b=K-1\) and write each order as \(m=2^a u\) with \(u\) odd. Since \(f(m)=a+f(u)\),
+\[
+\sum_{f(m)\le b}m
+=\sum_{\substack{u\text{ odd}\\f(u)\le b}}
+u(2^{b-f(u)+1}-1)
+<2^{b+1}\!\prod_{\ell\text{ odd prime}}\left(1-\frac{\ell}{2^{\ell-1}}\right)^{-1}.
+\]
+Unique prime factorization gives the Euler product by expanding its geometric factors. The factors at 3, 5 and 7 equal \(4,16/11,64/57\). For the rest, \(\sum_{\ell\ge11}\ell/2^{\ell-1}\le\sum_{j\ge9}j/2^{j-1}=5/64\). Each finite product of the corresponding \(1-\ell/2^{\ell-1}\) is at least one minus this sum. Thus the displayed Euler product is at most \(4(16/11)(64/57)(64/59)<8\). Taking base-ten logarithms in the divisibility bound yields
+\[
+\sum_{p\in\mathcal P_K}\log_{10}p<8\,2^K,
+\qquad
+\#\{p\in\mathcal P_K:p\ge X\}<\frac{8\,2^K}{\log_{10}X}
+\quad (X>1).
+\]
+
+Consequently, given any function \(\omega(t)\to\infty\), a set of relative density one among primes has the following property: every eventual finite cover at prefix \(p\) contains at least \(\log_2 p-\omega(p)\) primes. Indeed in \([X,2X]\), a prefix violating this conclusion lies in \(\mathcal P_K\) with \(K=\lfloor\log_2(2X)-\inf_{t\ge X}\omega(t)\rfloor\), or there are no exceptions if \(K<1\). The number of exceptions is \(O(2^{-\inf_{t\ge X}\omega(t)}X/\log X)\), while the prime number theorem gives \(\pi(2X)-\pi(X)\sim X/\log X\). Summing over successive dyadic intervals gives relative density zero for the exceptions. This deduction uses the classical prime number theorem in addition to the formal covering bound. [NIST Digital Library of Mathematical Functions, §27.12](https://dlmf.nist.gov/27.12#E5)
+
 Lean 4.33.1 checked the reduction, its converse, the eight-prime theorem and the three numerical lower bounds using only propositional extensionality, classical choice, and quotient soundness.
