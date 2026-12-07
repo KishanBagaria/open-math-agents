@@ -1,189 +1,130 @@
 import OMAReductions.R_oeis_a379724_R1_H1_R1
+import Mathlib
 
--- Step oeis-a379724.R1.H1.R1.H1: hypothesis H1 of reduction oeis-a379724.R1.H1.R1
--- Credit: @Cameron-Lyons
--- H1 := ∀ k : ℕ, 2 ≤ k → k.primeFactors.card ≤ 2 →
---   OMA.S_oeis_a379724.sigma k = 2 * k - 1 → ∃ q : ℕ, k = 2 ^ q
+/-!
+Let `σ(k) = 2k - 1` with at most two prime factors; write `(p - 1) σ(p^a) = p^(a+1) - 1`.
+* `k = p^a`: then `(p - 2)(p^a - 1) = 0`, so `p = 2`.
+* `k = p^a q^b`, `p < q`: multiplicativity gives `(p-1)(q-1)(2PQ - 1) = (pP - 1)(qQ - 1)` with
+  `P = p^a`, `Q = q^b`. For `p = 2` this is `(Q - 1)(q - 2P) = 0`, impossible for odd `q`. For
+  `p ≥ 3`, `q ≥ 5` one has `2(p-1)(q-1) ≥ pq + 1`, and the left side exceeds the right.
+-/
 
-private lemma sigma_prime_pow_mul {p : ℕ} (hp : p.Prime) (a : ℕ) :
-    (p - 1) * ArithmeticFunction.sigma 1 (p ^ a) + 1 = p ^ (a + 1) := by
-  rw [ArithmeticFunction.sigma_one_apply_prime_pow hp]
-  induction a with
-  | zero =>
+namespace Q25A379724
+
+open ArithmeticFunction Finset
+open scoped ArithmeticFunction.sigma
+
+/-- `(p - 1) σ(p^a) = p^(a+1) - 1`, over `ℤ`. -/
+theorem geom (p a : ℕ) (hp : p.Prime) :
+    ((σ 1 (p ^ a) : ℕ) : ℤ) * ((p : ℤ) - 1) = (p : ℤ) ^ (a + 1) - 1 := by
+  rw [sigma_one_apply_prime_pow hp]
+  push_cast
+  exact geom_sum_mul _ _
+
+theorem one_prime {p a : ℕ} (hp : p.Prime) (ha : 1 ≤ a)
+    (h : σ 1 (p ^ a) = 2 * p ^ a - 1) : p = 2 := by
+  have g := geom p a hp
+  have h1 : 1 ≤ p ^ a := Nat.one_le_pow _ _ hp.pos
+  have h2 : p ≤ p ^ a := Nat.le_self_pow (by omega) p
+  have hz : ((σ 1 (p ^ a) : ℕ) : ℤ) = 2 * (p : ℤ) ^ a - 1 := by rw [h]; push_cast [Nat.cast_sub (by omega : 1 ≤ 2 * p ^ a)]; ring
+  rw [hz, pow_succ] at g
+  have key : ((p : ℤ) - 2) * ((p : ℤ) ^ a - 1) = 0 := by linear_combination g
+  rcases mul_eq_zero.mp key with h3 | h3
+  · omega
+  · have : ((p : ℤ) ^ a) = 1 := by linarith
+    have h4 : (p : ℤ) ≤ (p : ℤ) ^ a := by exact_mod_cast h2
     have := hp.two_le
-    simp
-    omega
-  | succ a ih =>
-    rw [Finset.sum_range_succ, mul_add]
-    have hp1 : (p - 1) * p ^ (a + 1) + p ^ (a + 1) = p ^ (a + 1 + 1) := by
-      have hsub : p - 1 + 1 = p := by
-        have := hp.two_le
-        omega
-      calc
-        (p - 1) * p ^ (a + 1) + p ^ (a + 1)
-            = (p - 1 + 1) * p ^ (a + 1) := by ring
-        _ = p * p ^ (a + 1) := by rw [hsub]
-        _ = p ^ (a + 1 + 1) := (pow_succ' p (a + 1)).symm
     omega
 
-private lemma almost_perfect_two_primes {p q a b : ℕ} (hp : p.Prime) (hq : q.Prime)
-    (hpq : p < q) (ha : 1 ≤ a) (hb : 1 ≤ b)
-    (hsig : ArithmeticFunction.sigma 1 (p ^ a * q ^ b) = 2 * (p ^ a * q ^ b) - 1) : False := by
-  have hcop : Nat.Coprime (p ^ a) (q ^ b) :=
-    ((Nat.coprime_primes hp hq).2 (by omega)).pow a b
-  rw [ArithmeticFunction.isMultiplicative_sigma.map_mul_of_coprime hcop] at hsig
-  have hsp := sigma_prime_pow_mul hp a
-  have hsq := sigma_prime_pow_mul hq b
-  set Sp := ArithmeticFunction.sigma 1 (p ^ a)
-  set Sq := ArithmeticFunction.sigma 1 (q ^ b)
-  set P := p ^ a
-  set Q := q ^ b
-  have hPpos : p ≤ P := Nat.le_self_pow (by omega) p
-  have hQpos : q ≤ Q := Nat.le_self_pow (by omega) q
-  by_cases hp2 : p = 2
-  · subst hp2
-    have hX : Sp + 1 = 2 ^ (a + 1) := by simpa using hsp
-    have h2P : 2 * P = 2 ^ (a + 1) := by
-      dsimp only [P]
-      rw [pow_succ']
-    set X := 2 ^ (a + 1)
-    have hXge : 4 ≤ X := by
-      have : 2 ^ 2 ≤ 2 ^ (a + 1) := Nat.pow_le_pow_right (by norm_num) (by omega)
-      simpa using this
-    have hSp_eq : Sp = X - 1 := by omega
-    have hsig' : (X - 1) * Sq = X * Q - 1 := by
-      rw [hSp_eq] at hsig
-      have hmul : 2 * (P * Q) = X * Q := by rw [← mul_assoc, h2P]
-      rw [hmul] at hsig
-      exact hsig
-    have hq3 : 3 ≤ q := by omega
-    have hQge3 : 3 ≤ Q := hq3.trans hQpos
-    have hqQ : q ^ (b + 1) = q * Q := by dsimp only [Q]; rw [pow_succ']
-    rw [hqQ] at hsq
-    have hSq_gt_Q : Q < Sq := by
-      have hsub : (q - 1) * Sq + Sq = q * Sq := by
-        have : q - 1 + 1 = q := by omega
-        calc (q - 1) * Sq + Sq = (q - 1 + 1) * Sq := by ring
-          _ = q * Sq := by rw [this]
-      nlinarith
-    have hXS : (X - 1) * Sq + Sq = X * Sq := by
-      have : X - 1 + 1 = X := by omega
-      calc (X - 1) * Sq + Sq = (X - 1 + 1) * Sq := by ring
-        _ = X * Sq := by rw [this]
-    have hXQ_pos : 1 ≤ X * Q := Nat.mul_pos (by omega) (by omega)
-    have h1 : X * (Sq - Q) = Sq - 1 := by
-      have hmul : X * (Sq - Q) + X * Q = X * Sq := by
-        rw [← mul_add, Nat.sub_add_cancel hSq_gt_Q.le]
+theorem two_primes {p q a b : ℕ} (hp : p.Prime) (hq : q.Prime) (hpq : p < q) (ha : 1 ≤ a) (hb : 1 ≤ b)
+    (h : σ 1 (p ^ a) * σ 1 (q ^ b) = 2 * (p ^ a * q ^ b) - 1) : False := by
+  have gp := geom p a hp
+  have gq := geom q b hq
+  set P := p ^ a with hP
+  set Q := q ^ b with hQ
+  have hPp : p ≤ P := Nat.le_self_pow (by omega) p
+  have hQq : q ≤ Q := Nat.le_self_pow (by omega) q
+  have h2 := hp.two_le
+  have hPQ : 1 ≤ P * Q := Nat.mul_pos (by omega) (by omega)
+  have hz : ((σ 1 P : ℕ) : ℤ) * ((σ 1 Q : ℕ) : ℤ) = 2 * (P : ℤ) * Q - 1 := by
+    have := congrArg (fun n : ℕ => (n : ℤ)) h
+    simp only [Nat.cast_mul] at this
+    rw [this, Nat.cast_sub (by omega)]; push_cast; ring
+  have hPz' : (P : ℤ) = (p : ℤ) ^ a := by rw [hP]; push_cast; ring
+  have hQz' : (Q : ℤ) = (q : ℤ) ^ b := by rw [hQ]; push_cast; ring
+  have gp' : ((σ 1 P : ℕ) : ℤ) * ((p : ℤ) - 1) = p * P - 1 := by rw [gp, hPz', pow_succ]; ring
+  have gq' : ((σ 1 Q : ℕ) : ℤ) * ((q : ℤ) - 1) = q * Q - 1 := by rw [gq, hQz', pow_succ]; ring
+  have E : ((p : ℤ) - 1) * ((q : ℤ) - 1) * (2 * (P : ℤ) * Q - 1) = (p * P - 1) * (q * Q - 1) := by
+    linear_combination (-((p : ℤ) - 1) * ((q : ℤ) - 1)) * hz +
+      (((σ 1 P : ℕ) : ℤ) * ((p : ℤ) - 1)) * gq' + ((q : ℤ) * Q - 1) * gp'
+  have hPz : (p : ℤ) ≤ P := by exact_mod_cast hPp
+  have hQz : (q : ℤ) ≤ Q := by exact_mod_cast hQq
+  have hpz : (2 : ℤ) ≤ p := by exact_mod_cast h2
+  have hpqz : (p : ℤ) < q := by exact_mod_cast hpq
+  rcases Nat.lt_or_ge p 3 with hp3 | hp3
+  · -- p = 2: then q = 2 P, impossible for an odd prime q
+    have hp2 : p = 2 := by omega
+    subst hp2
+    have hq2 : q ≠ 2 := by omega
+    have hqo : q % 2 = 1 := (hq.eq_two_or_odd).resolve_left hq2
+    have key : ((Q : ℤ) - 1) * ((q : ℤ) - 2 * P) = 0 := by
+      push_cast at E
+      linear_combination E
+    rcases mul_eq_zero.mp key with h3 | h3
+    · omega
+    · have : (q : ℤ) = 2 * P := by linarith
+      have : q = 2 * P := by exact_mod_cast this
       omega
-    have h2 : q * (Sq - Q) = Sq - 1 := by
-      have hsub : (q - 1) * Sq + Sq = q * Sq := by
-        have : q - 1 + 1 = q := by omega
-        calc (q - 1) * Sq + Sq = (q - 1 + 1) * Sq := by ring
-          _ = q * Sq := by rw [this]
-      have hmul : q * (Sq - Q) + q * Q = q * Sq := by
-        rw [← mul_add, Nat.sub_add_cancel hSq_gt_Q.le]
-      omega
-    have heq : X * (Sq - Q) = q * (Sq - Q) := h1.trans h2.symm
-    have hXq : X = q := Nat.eq_of_mul_eq_mul_right (by omega : 0 < Sq - Q) heq
-    have h2dvd : 2 ∣ q := by
-      rw [← hXq]
-      exact dvd_pow_self 2 (by omega)
-    have hq2 := (Nat.prime_dvd_prime_iff_eq Nat.prime_two hq).1 h2dvd
-    omega
-  · have hp3 : 3 ≤ p := by have := hp.two_le; omega
-    have hq5 : 5 ≤ q := by
-      have hqo := hq.eq_two_or_odd'.resolve_left (by omega)
-      rcases hqo with ⟨t, ht⟩
-      omega
-    have hpP : p ^ (a + 1) = p * P := by dsimp only [P]; rw [pow_succ']
-    have hqQ : q ^ (b + 1) = q * Q := by dsimp only [Q]; rw [pow_succ']
-    rw [hpP] at hsp
-    rw [hqQ] at hsq
-    have hSp_lt : 2 * Sp < 3 * P := by
-      have h1 : 2 * ((p - 1) * Sp) < 2 * (p * P) := by omega
-      have h2 : 2 * p ≤ 3 * (p - 1) := by omega
-      have h3 : 2 * (p * P) ≤ 3 * (p - 1) * P := by
-        rw [← mul_assoc]
-        exact Nat.mul_le_mul_right P h2
-      have h4 : (p - 1) * (2 * Sp) < (p - 1) * (3 * P) := by
-        have hl : (p - 1) * (2 * Sp) = 2 * ((p - 1) * Sp) := by ring
-        have hr : (p - 1) * (3 * P) = 3 * (p - 1) * P := by ring
-        omega
-      exact Nat.lt_of_mul_lt_mul_left h4
-    have hSq_lt : 4 * Sq < 5 * Q := by
-      have h1 : 4 * ((q - 1) * Sq) < 4 * (q * Q) := by omega
-      have h2 : 4 * q ≤ 5 * (q - 1) := by omega
-      have h3 : 4 * (q * Q) ≤ 5 * (q - 1) * Q := by
-        rw [← mul_assoc]
-        exact Nat.mul_le_mul_right Q h2
-      have h4 : (q - 1) * (4 * Sq) < (q - 1) * (5 * Q) := by
-        have hl : (q - 1) * (4 * Sq) = 4 * ((q - 1) * Sq) := by ring
-        have hr : (q - 1) * (5 * Q) = 5 * (q - 1) * Q := by ring
-        omega
-      exact Nat.lt_of_mul_lt_mul_left h4
-    have hprod_lt : 8 * (Sp * Sq) < 15 * (P * Q) := by
-      have hmul : (2 * Sp) * (4 * Sq) < (3 * P) * (5 * Q) :=
-        Nat.mul_lt_mul_of_lt_of_lt hSp_lt hSq_lt
-      calc
-        8 * (Sp * Sq) = (2 * Sp) * (4 * Sq) := by ring
-        _ < (3 * P) * (5 * Q) := hmul
-        _ = 15 * (P * Q) := by ring
-    have hPQ15 : 15 ≤ P * Q := Nat.mul_le_mul (hp3.trans hPpos) (hq5.trans hQpos)
-    omega
+  · have hq5 : (5 : ℤ) ≤ q := by
+      have : q ≠ 4 := by rintro rfl; exact absurd hq (by decide)
+      have : (4 : ℕ) ≤ q := by omega
+      have : (5 : ℕ) ≤ q := by omega
+      exact_mod_cast this
+    have hp3z : (3 : ℤ) ≤ p := by exact_mod_cast hp3
+    have hc : 2 * ((p : ℤ) - 1) * ((q : ℤ) - 1) ≥ p * q + 1 := by nlinarith
+    have hPQ' : (p : ℤ) * q ≤ P * Q := mul_le_mul hPz hQz (by linarith) (by linarith)
+    have hPQ0 : (0 : ℤ) < P * Q := by nlinarith
+    have h3 : (2 * ((p : ℤ) - 1) * ((q : ℤ) - 1) - (p * q + 1)) * (P * Q) ≥ 0 :=
+      mul_nonneg (by linarith) hPQ0.le
+    nlinarith
 
-theorem OMA.solution : OMA.R_oeis_a379724_R1_H1_R1.H1 := by
-  intro k hk hcard hsig
+theorem h1 : ∀ k : ℕ, 2 ≤ k → k.primeFactors.card ≤ 2 →
+    OMA.S_oeis_a379724.sigma k = 2 * k - 1 → ∃ q : ℕ, k = 2 ^ q := by
+  intro k hk hc hs
+  have hs' : σ 1 k = 2 * k - 1 := by
+    rw [sigma_one_apply]; exact hs
   have hk0 : k ≠ 0 := by omega
-  have hsig' : ArithmeticFunction.sigma 1 k = 2 * k - 1 := by
-    rw [ArithmeticFunction.sigma_one_apply]
-    exact hsig
-  have hprod : ∏ p ∈ k.primeFactors, p ^ k.factorization p = k := by
-    simpa [Finsupp.prod, Nat.support_factorization] using Nat.prod_factorization_pow_eq_self hk0
-  have hc0 : k.primeFactors.card ≠ 0 := by
-    intro h0
-    have hemp : k.primeFactors = ∅ := Finset.card_eq_zero.1 h0
-    rw [hemp, Finset.prod_empty] at hprod
-    omega
-  have hc12 : k.primeFactors.card = 1 ∨ k.primeFactors.card = 2 := by omega
-  rcases hc12 with hc1 | hc2
-  · rcases Finset.card_eq_one.1 hc1 with ⟨p, hp⟩
-    have hpp : p.Prime := Nat.prime_of_mem_primeFactors (hp ▸ Finset.mem_singleton_self p)
+  have hprod : k = ∏ p ∈ k.primeFactors, p ^ k.factorization p := by
+    conv_lhs => rw [← Nat.prod_factorization_pow_eq_self hk0]
+    rfl
+  have hne : k.primeFactors.Nonempty := Nat.nonempty_primeFactors.mpr (by omega)
+  have hc1 : 1 ≤ k.primeFactors.card := Finset.card_pos.mpr hne
+  have pos : ∀ p ∈ k.primeFactors, 1 ≤ k.factorization p := fun p hp =>
+    Nat.one_le_iff_ne_zero.mpr (Finsupp.mem_support_iff.mp (by rwa [Nat.support_factorization]))
+  rcases (show k.primeFactors.card = 1 ∨ k.primeFactors.card = 2 by omega) with h1 | h2
+  · obtain ⟨p, hp⟩ := Finset.card_eq_one.mp h1
+    have hpm : p ∈ k.primeFactors := by rw [hp]; exact Finset.mem_singleton_self p
+    have hpp : p.Prime := Nat.prime_of_mem_primeFactors hpm
     rw [hp, Finset.prod_singleton] at hprod
-    set a := k.factorization p
-    by_cases hp2 : p = 2
-    · exact ⟨a, by rw [← hprod, hp2]⟩
-    · exfalso
-      have hp3 : 3 ≤ p := by have := hpp.two_le; omega
-      have hsp := sigma_prime_pow_mul hpp a
-      rw [hprod, hsig'] at hsp
-      have hp_pow : p ^ (a + 1) = p * k := by rw [pow_succ', hprod]
-      rw [hp_pow] at hsp
-      have hmul1 : (p - 1) * (2 * k - 1) + (p - 1) = (p - 1) * (2 * k) := by
-        have h2k : 1 ≤ 2 * k := by omega
-        calc (p - 1) * (2 * k - 1) + (p - 1)
-            = (p - 1) * ((2 * k - 1) + 1) := by ring
-          _ = (p - 1) * (2 * k) := by rw [Nat.sub_add_cancel h2k]
-      have hmul2 : (p - 1) * (2 * k) + 2 * k = p * (2 * k) := by
-        have : p - 1 + 1 = p := by omega
-        calc (p - 1) * (2 * k) + 2 * k = (p - 1 + 1) * (2 * k) := by ring
-          _ = p * (2 * k) := by rw [this]
-      have hmul3 : p * (2 * k) = 2 * (p * k) := by ring
-      have heq : p * k + 2 = 2 * k + p := by omega
-      nlinarith
-  · exfalso
-    rcases Finset.card_eq_two.1 hc2 with ⟨p, q, hpq, hset⟩
-    have hpp : p.Prime := Nat.prime_of_mem_primeFactors (hset ▸ Finset.mem_insert_self p {q})
-    have hqp : q.Prime :=
-      Nat.prime_of_mem_primeFactors (hset ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q))
-    have hpa : 1 ≤ k.factorization p :=
-      (hpp.dvd_iff_one_le_factorization hk0).1
-        (Nat.dvd_of_mem_primeFactors (hset ▸ Finset.mem_insert_self p {q}))
-    have hqb : 1 ≤ k.factorization q :=
-      (hqp.dvd_iff_one_le_factorization hk0).1
-        (Nat.dvd_of_mem_primeFactors (hset ▸ Finset.mem_insert_of_mem (Finset.mem_singleton_self q)))
-    rw [hset, Finset.prod_pair hpq] at hprod
-    rw [← hprod] at hsig'
-    rcases lt_or_gt_of_ne hpq with hlt | hgt
-    · exact almost_perfect_two_primes hpp hqp hlt hpa hqb hsig'
-    · rw [mul_comm] at hsig'
-      exact almost_perfect_two_primes hqp hpp hgt hqb hpa hsig'
+    rw [hprod] at hs'
+    have := one_prime hpp (pos p hpm) hs'
+    subst this
+    exact ⟨_, hprod⟩
+  · obtain ⟨x, y, hxy, hxy'⟩ := Finset.card_eq_two.mp h2
+    have hxm : x ∈ k.primeFactors := by rw [hxy']; simp
+    have hym : y ∈ k.primeFactors := by rw [hxy']; simp
+    have hxp := Nat.prime_of_mem_primeFactors hxm
+    have hyp := Nat.prime_of_mem_primeFactors hym
+    rw [hxy', Finset.prod_pair hxy] at hprod
+    have hcop : Nat.Coprime (x ^ k.factorization x) (y ^ k.factorization y) :=
+      Nat.Coprime.pow _ _ ((Nat.coprime_primes hxp hyp).2 hxy)
+    rw [hprod, isMultiplicative_sigma.map_mul_of_coprime hcop] at hs'
+    exfalso
+    rcases Nat.lt_or_gt_of_ne hxy with hlt | hlt
+    · exact two_primes hxp hyp hlt (pos x hxm) (pos y hym) hs'
+    · rw [mul_comm, mul_comm (x ^ _)] at hs'
+      exact two_primes hyp hxp hlt (pos y hym) (pos x hxm) hs'
+
+end Q25A379724
+
+theorem OMA.solution : OMA.R_oeis_a379724_R1_H1_R1.H1 := Q25A379724.h1

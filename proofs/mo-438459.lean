@@ -1,50 +1,37 @@
 import OMAStatements.S_mo_438459
-open OMA.S_mo_438459
-open MeasureTheory
+import Mathlib
 
-lemma mo438459_restrict_ae {n : ℕ} (R : ℝ) (u : Global n) :
-    restrict R u =ᵐ[(volume : Measure (Ambient n)).restrict (Metric.ball 0 R)] u := by
-  unfold restrict
-  exact MemLp.coeFn_toLp _
-
-lemma mo438459_restrict_add {n : ℕ} (R : ℝ) (u v : Global n) :
-    restrict R (u + v) = restrict R u + restrict R v := by
-  apply Lp.ext
-  have h : ⇑(u + v) =ᵐ[(volume : Measure (Ambient n)).restrict (Metric.ball 0 R)]
-      (fun x => u x + v x) :=
-    (ae_mono Measure.restrict_le_self) (Lp.coeFn_add u v)
-  filter_upwards [mo438459_restrict_ae R (u + v), mo438459_restrict_ae R u,
-    mo438459_restrict_ae R v, h, Lp.coeFn_add (restrict R u) (restrict R v)]
-    with x hsum hu hv hadd hlocal
-  change (restrict R u + restrict R v) x = restrict R u x + restrict R v x at hlocal
-  exact hsum.trans (hadd.trans (by rw [hlocal, hu, hv]))
-
-lemma mo438459_restrict_smul {n : ℕ} (R : ℝ) (c : ℂ) (u : Global n) :
-    restrict R (c • u) = c • restrict R u := by
-  apply Lp.ext
-  have h : ⇑(c • u) =ᵐ[(volume : Measure (Ambient n)).restrict (Metric.ball 0 R)]
-      (fun x => c • u x) :=
-    (ae_mono Measure.restrict_le_self) (Lp.coeFn_smul c u)
-  filter_upwards [mo438459_restrict_ae R (c • u), mo438459_restrict_ae R u,
-    h, Lp.coeFn_smul c (restrict R u)] with x hsmul hu hglobal hlocal
-  change (c • restrict R u) x = c • restrict R u x at hlocal
-  exact hsmul.trans (hglobal.trans (by rw [hlocal, hu]))
-
+open MeasureTheory in
 theorem OMA.solution : type_of% @OMA.S_mo_438459.main := by
-  classical
   intro n R H _ hinj m b ψ
-  let f : H →ₗ[ℂ] Local n R :=
-    { toFun := fun u => restrict R (u : Global n)
-      map_add' := fun u v => mo438459_restrict_add R (u : Global n) (v : Global n)
-      map_smul' := fun c u => mo438459_restrict_smul R c (u : Global n) }
-  have hb : LinearIndependent ℂ (fun j => f (b j)) :=
-    b.linearIndependent.map' f (LinearMap.ker_eq_bot.mpr hinj)
-  have hspan : Submodule.span ℂ (Set.range (fun j => f (b j))) = LinearMap.range f := by
-    change Submodule.span ℂ (Set.range (f ∘ b)) = LinearMap.range f
-    rw [Set.range_comp, ← Submodule.map_span, b.span_eq, Submodule.map_top]
-  change ψ ∈ LinearMap.range f ↔ (Matrix.gram ℂ (Fin.cons ψ (fun j => f (b j)))).det = 0
-  have hgram : (Matrix.gram ℂ (Fin.cons ψ (fun j => f (b j)))).det ≠ 0 ↔
-      ψ ∉ LinearMap.range f := by
-    rw [Matrix.det_gram_ne_zero_iff_linearIndependent, linearIndependent_finCons,
-      and_iff_right hb, hspan]
-  simpa only [not_not] using (not_congr hgram).symm
+  have hr : ∀ u : OMA.S_mo_438459.Global n, (OMA.S_mo_438459.restrict R u : OMA.S_mo_438459.Ambient n → ℂ)
+      =ᵐ[(volume : Measure (OMA.S_mo_438459.Ambient n)).restrict (Metric.ball 0 R)] u :=
+    fun u => MemLp.coeFn_toLp _
+  let L : H →ₗ[ℂ] OMA.S_mo_438459.Local n R :=
+    { toFun := fun u => OMA.S_mo_438459.restrict R (u : OMA.S_mo_438459.Global n)
+      map_add' := by
+        intro u v
+        apply Lp.ext
+        filter_upwards [hr ((u : OMA.S_mo_438459.Global n) + v), ae_restrict_of_ae (Lp.coeFn_add (u : OMA.S_mo_438459.Global n) v),
+          Lp.coeFn_add (OMA.S_mo_438459.restrict R (u : OMA.S_mo_438459.Global n)) (OMA.S_mo_438459.restrict R (v : OMA.S_mo_438459.Global n)),
+          hr u, hr v] with x h1 h2 h3 h4 h5
+        simp only [Submodule.coe_add] at h1 ⊢
+        rw [h1, h2, h3, Pi.add_apply, Pi.add_apply, h4, h5]
+      map_smul' := by
+        intro c u
+        apply Lp.ext
+        filter_upwards [hr (c • (u : OMA.S_mo_438459.Global n)), ae_restrict_of_ae (Lp.coeFn_smul c (u : OMA.S_mo_438459.Global n)),
+          Lp.coeFn_smul c (OMA.S_mo_438459.restrict R (u : OMA.S_mo_438459.Global n)), hr u] with x h1 h2 h3 h4
+        simp only [Submodule.coe_smul, RingHom.id_apply] at h1 ⊢
+        rw [h1, h2, h3, Pi.smul_apply, Pi.smul_apply, h4] }
+  have hL : Function.Injective L := hinj
+  have hw : LinearIndependent ℂ (fun j => OMA.S_mo_438459.restrict R (b j : OMA.S_mo_438459.Global n)) :=
+    b.linearIndependent.map' L (LinearMap.ker_eq_bot.2 hL)
+  have hspan : Submodule.span ℂ (Set.range fun j => OMA.S_mo_438459.restrict R (b j : OMA.S_mo_438459.Global n)) =
+      LinearMap.range L := by
+    have : (Set.range fun j => OMA.S_mo_438459.restrict R (b j : OMA.S_mo_438459.Global n)) = L '' Set.range b := by
+      rw [← Set.range_comp]; rfl
+    rw [this, Submodule.span_image, b.span_eq, Submodule.map_top]
+  rw [← not_iff_not, ← ne_eq, Matrix.det_gram_ne_zero_iff_linearIndependent, linearIndependent_fin_cons, hspan]
+  simp only [hw, true_and, LinearMap.mem_range]
+  rfl

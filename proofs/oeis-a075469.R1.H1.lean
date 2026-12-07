@@ -1,10 +1,11 @@
 import OMAReductions.R_oeis_a075469_R1
 
+/-- Explicit symmetric prime pairs about `n^n` for `2 ≤ n ≤ 6`. -/
 theorem OMA.solution : OMA.R_oeis_a075469_R1.H1 := by
-  intro n h2 h6
+  intro n hn₂ hn₆
   interval_cases n
-  · exact ⟨1, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨4, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨15, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨42, by norm_num, by norm_num, by norm_num⟩
-  · exact ⟨7, by norm_num, by norm_num, by norm_num⟩
+  · refine ⟨1, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨4, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨15, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨42, ?_, ?_, ?_⟩ <;> norm_num
+  · refine ⟨7, ?_, ?_, ?_⟩ <;> norm_num

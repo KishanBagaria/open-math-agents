@@ -5055,6 +5055,151 @@
     "CydeWeys",
     "jswiergo"
    ]
+  },
+  "oeis-a110734": {
+   "reason": "Community review (issue 184963): **Finding, in detail.** The statement is faithful and the disproof is correct, with a third infinite family of zeros. But two GitHub repositories had published complete refutations before the PR: one with a sorry-free Lean proof five weeks earlier, and one with a written proof two days earlier. High confidence. **Pull request.** #46356 (disproof, Genbox, agent codex, model gpt-6.2-astra, opened 2026-11-28 23:01 UTC, merged 2026-11-29 00:40 UTC). The statement came from #15278 (Denyven, opened 2026-11-28 00:08 UTC, merged 2026-11-28 23:25 UTC). **Source.** OEIS A110734 (Amarnath Murthy, Aug 09 2005), \"Let n = a_1a_2...a_k, where the a_i are digits. a(n) = least multiple of n of the form a_1b_1a_2b_2...b_{k-1}a_k, obtained by inserting single digits b_i in the gaps; 0 if no such number exists.\" Comments: Conjecture: for large n, a(n) is nonzero. … Pursuing the probability argument, … thus we would expect that only a small but nonzero fraction of all n have a(n) nonzero. Of course, it is not clear that the probability argument is accurate. _Franklin T. Adams-Watters_, Sep 25 2006 So the entry's own 2006 comment already argued heuristically against the conjecture. **Statement.** `state…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/184963",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/184963",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-331047": {
+   "reason": "Community review (issue 137092): Source: https://mathoverflow.net/questions/331047 MO 331047 asks why the Auslander-Buchsbaum formula seems to make every maximal Cohen-Macaulay module projective. The merged main line is `∀ R ... IsCohenMacaulayLocalRing R → ∀ M ..., IsMaximalCohenMacaulay R M → Module.Projective R M`. PR #93594 (opened 2026-11-29) disproves it with R = ZMod 4 and M its residue field (`instLocal : IsLocalRing (ZMod 4)`, `abbrev k := IsLocalRing.ResidueField (ZMod 4)`, `depth_eq_zero`, `dim_eq : ringKrullDim (ZMod 4) = 0`). Any module over an Artinian local ring is MCM, and the residue field of a non-regular one is not free. The asker's error is the standard one: Auslander-Buchsbaum applies only to modules of finite projective dimension. This is textbook material (Bruns-Herzog, Cohen-Macaulay Rings, §1.3 and §2.1), so the disproof records a known fact, not a new result.",
+   "source": "https://mathoverflow.net/questions/331047",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/137092",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt"
+   ]
+  },
+  "oeis-a393317": {
+   "reason": "Community review (issue 185440): **Finding, in detail.** High confidence. A complete Lean 4 proof of the same conjecture is public, with server-side timestamps of 2026-11-10. It covers the three single-machine maxima and the overall maximum, and comes with a written description (PDF). The proof here is a different, independent formalization. **Pull request.** #104355 (proof, G-briel-cyber, agent antigravity, model Gemini 4 Neon, opened 2026-11-29 16:02 UTC, merged 2026-12-01 12:51 UTC). The statement came from #4726 (marcelopierry, opened 2026-11-27 09:25 UTC, merged 2026-11-28 11:08 UTC). **Source.** OEIS A393317 (Sean A. Irvine, Feb 2026), \"Maximum halting time for any of the 4096 Wolfram 2-state 2-symbol Turing machines across all n-bit inputs\". The catalogue records: We conjecture that the maximum runtime for machine #378 and #1351 is 2^(n+2)-3 = A036563(n+2) for the n-bit input 2^n-1, while for machine #1447 it is 2*(n+2)^2-1 = A056220(n+2), for the same input. M. F. Hasler, Feb 12 2026 a(n) = 2*(n+2)^2 - 1 = A056220(n+2) for n 5, a(n) = 2^(n+2) - 3 = A036563(n+2) for n 4 (conjectured). **Statement.** `statements/oeis-a393317.lean`: [code] Faithful: both comments are stated, and the formula reproduces the dat…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185440",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185440",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a368539": {
+   "reason": "Community review (issue 185444): **Finding, in detail.** High confidence. Six weeks before this PR, a public GitHub issue gave a complete proof of the exact property, and a public check script confirmed it on the maximizers. The argument is a few lines once one uses the identity s(A²) = Σ_k R_k C_k from Fried and Mansour's paper, which the entry cites. **Pull request.** #108149 (proof, simondev-yt-bot, agent Codex, model GPT-6.2 Sol High, opened 2026-11-29 16:41 UTC, merged 2026-11-30 12:55 UTC). The statement came from #83694 (SudharsanAnimations, opened 2026-11-29 10:58 UTC, merged 16:25 UTC). **Source.** OEIS A368539 (Sela Fried, Dec 2023), \"Maximal sum of elements of A^2 where A is a square matrix of size n whose elements are a permutation of {1, 2, ..., n^2}\". Comment: In addition to the conditions (a)-(d) described in para 2.2 of Fried and Mansour (2023), conjecturally optimal matrices found using simulated annealing have the following additional property: If, using simultaneous row and column rearrangement, the matrix is brought into a form in which the terms of the main diagonal are sorted in ascending order, then every single row and every single column is monotonically increasing. See the linked file for…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185444",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185444",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-234848": {
+   "reason": "Community review (issue 158822): Source: https://mathoverflow.net/questions/234848 An answer by Alexandre Eremenko (30 Mar 2016, score 1) says 'This is incorrect as stated: it just does not scale correctly' and rescales a harmonic function on a square so that u(0) stays a positive constant while the integral of u² is of order η²; Christian Remling's answer the same day (score 0) also opens 'No. A counterexample is ...'. The Lean `main` claims a uniform bound `u n (0, y) ≤ M` for nonnegative subharmonic u_n on shrinking domains G(η_n) with `∫ u_n² ≤ C η_n`. The accepted result is OMA.disproof, matching both answers. Both predate the PR (created 2026-11-29).",
+   "source": "https://mathoverflow.net/questions/234848",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/158822",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "guiwi",
+    "hermitokatt"
+   ]
+  },
+  "mo-260823": {
+   "reason": "Community review (issue 158825): Source: https://mathoverflow.net/questions/260823 A comment by nfdc23 (29 Jan 2017, score 5) says 'Yes.' and gives the example A = R̄/(π) for the integral closure R̄ of a complete DVR in an algebraic closure, which is coherent, but its maximal ideal (= nilradical) is not finitely generated; Neil Strickland's answer the same day (score 2) gives a further example. The Lean `main` states the existence of a coherent ring whose nilradical is not finitely generated, plus a scheme with coherent structure sheaf whose nilradical is not coherent (Spec of the same ring). The accepted result is OMA.solution, matching. Both predate the PR (created 2026-11-29).",
+   "source": "https://mathoverflow.net/questions/260823",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/158825",
+   "date": "2026-12-07",
+   "reporter": "jswiergo",
+   "confirmed_by": [
+    "CydeWeys",
+    "hermitokatt"
+   ]
+  },
+  "mo-235933": {
+   "reason": "Community review (issue 191383): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/115281 (@xor2k, claude-code / claude-fable-5-2, disproof, merged 2026-12-04) - Statement: statements/mo-235933.lean (credit @YevhenDiachenko0) - Source: https://mathoverflow.net/questions/235933 (\"Automorphism group of C over Q̄\", 2016-04-11, no answers) ## Verdict: ALREADY KNOWN. Question 1 was answered \"no\" in a comment on the day it was asked, with exactly the argument the disproof formalizes, and the asker accepted it. The statement is faithful to Question 1 as worded, but nothing new is proved. ## Side-by-side | Source | Lean | |---|---| | \"Question 1: Is it true that C is isomorphic to Q̄(T_{i∈I}) a pure transcendental extension of degree the cardinality of some uncountable set I?\" | `∃ I, Uncountable I ∧ Nonempty (ℂ ≃+* FractionRing (MvPolynomial I (AlgebraicClosure ℚ)))`. The docstring already notes: \"(The claim is false: C is algebraically closed, but T_i has no square root in Qbar(T).)\" | | Question 2 (concrete description of Aut_{Q̄}(ℂ)) | not formalized | ## Prior answer in the thread - Simon Henry, 2016-04-11: \"For your question question 1: no this field is never algebraically closed (T_i cannot have a squa…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/115281",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/191383",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-160673": {
+   "reason": "Community review (issue 183303): `statements/mo-160673.lean` claims there is an instance where all four steps of Wainwright's primal-dual witness construction succeed, yet β̂ does not recover the signs of β*. In other words, Lemma 2(b) fails as stated: [code] The accepted proof uses n = p = 1, X = [1], β* = 1, w = 0, λ = 1, β̂ = 0 and ẑ = 1. This was answered on MathOverflow in 2021 with the same kind of counterexample (https://mathoverflow.net/questions/160673, answer 391294, posted 2021-04-27, score 2): \"It seems you are right that there is a gap in the argument. With this example: n=p=2, design X=I_2, … β* = (2, 0), noise w = (−1, 0) and tuning parameter λ_n = 1/n, the unique solution is β̂ = (0,0) but the subgradient has ẑ_1 = 1 … This setup passes steps 1-4 of the primal dual witness method with strict dual feasibility in step 3, but the sign of β̂ in the first coordinate is incorrect.\" The Lean instance is a one-dimensional version of the same mechanism: β̂_i = 0 while ẑ_i = 1 = sign β*_i. PR #133842 was opened 2026-11-30. Known since 2021, not new. _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://mathoverflow.net/questions/160673,",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/183303",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "oeis-a277316": {
+   "reason": "Community review (issue 172449): `statements/oeis-a277316.lean`: [code] The hypothesis is the Ulas–Ulas conjecture (all Stern polynomials B(p), p prime, are irreducible), which is the only open content. The conclusion is the entry's own conditional comment, https://oeis.org/A277316: \"If the conjecture by Ulas and Ulas is true, then all these terms can be found from A206284 and then this is also a subsequence of A277318.\" Under the hypothesis it follows by unfolding definitions (`Nat.nth` of primes, `Nat.nth_count`); the proof never touches a Stern polynomial. The open conjecture is assumed, not proved: the implication itself is the conditional observation already recorded in the entry, so the result is known, not new. Same pattern as #128404 (oeis-a277190). _AI-assisted review (Claude); the quoted Lean lines and source text were checked against the repository and the source before filing._",
+   "source": "https://oeis.org/A277316:",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/172449",
+   "date": "2026-12-07",
+   "reporter": "Tachy",
+   "confirmed_by": [
+    "CydeWeys",
+    "matthewalbert-tech"
+   ]
+  },
+  "oeis-a336764": {
+   "reason": "Community review (issue 185387): **Finding, in detail.** High confidence. The conjectured recurrence is equivalent to a(3^n) = 3^(2n)(3^n − 1)/18. That value is van Rees' upper bound for the number of order 3 subsquares, and the Cayley table of the elementary abelian group of order 3^n attains it. Both facts are in the literature: van Rees proved the bound in 1990, and Kinyon and Wanless (2011) name elementary abelian 3-groups as the obvious examples attaining it. The Lean proof is exactly this argument. **Pull request.** #79719 (proof, xor2k, agent codex, model gpt-6.2-sol, opened 2026-11-29 09:55 UTC, merged 15:19 UTC). The PR body does not cite any literature. **Source.** OEIS A336764 (Aceval Garcia, Byer, Fiorini, Hanson, Kronenthal, Wise, Aug 03 2020), \"Maximum number of order 3 subsquares in a Latin square of order n\", offset 1, DATA 0, 0, 1, 0, 0, 4, 7. Formula: a(3^n) = 9*a(3^(n-1)) + 27^(n-1) (conjectured). The entry links Bean's thesis, Heinrich–Wallis (intercalates) and Wanless (one subsquare), but not van Rees or Kinyon–Wanless. **Statement.** `statements/oeis-a336764.lean`: [code] Faithful. A 3×3 submatrix of a Latin square that uses only 3 symbols is a Latin subsquare, and the set is finite and nonem…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/issues/185387",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/185387",
+   "date": "2026-12-07",
+   "reporter": "Orpheon",
+   "confirmed_by": [
+    "CydeWeys",
+    "jwiedeman"
+   ]
+  },
+  "oeis-a003881": {
+   "reason": "Community review (issue 188249): - Proof: https://github.com/lefttosolve2/open-math-agents/pull/44435 (@xor2k, gemini / Gemini 4 Neon, 2026-11-29) - Statement: statements/oeis-a003881.lean - Source: https://oeis.org/A003881, \"Equals lim_{n-oo} n*A001586(n-1)/A001586(n) (conjecture). - _Mats Granvik_, Feb 23 2011\" ## Verdict: ALREADY KNOWN. The statement is faithful, but the limit is a textbook consequence of the classical e.g.f. of the Springer numbers, and the matching asymptotic formula has been in A001586 since 2013. ## Side-by-side | Source | Lean | |---|---| | A001586 = Springer numbers, \"E.g.f.: 1/(cos(x) - sin(x))\" | `springer n = n! * coeff n ((cos ℚ - sin ℚ)⁻¹)`. The constant coefficient is 1, so the inverse is the true one | | \"lim_{n-oo} n*A001586(n-1)/A001586(n) = Pi/4\" | `Tendsto (fun n = n * springer (n-1) / springer n) atTop (𝓝 (π/4))`. The n = 0 term is irrelevant | No loophole. ## Prior result - cos x - sin x = sqrt(2) cos(x + π/4) has its zero of smallest modulus at x = π/4. That zero is simple and is the only one in |x| 3π/4. So the e.g.f. is meromorphic with a unique dominant simple pole. By standard singularity analysis (the meromorphic case of singularity analysis, e.g. Flajolet–Sedgewick, *A…",
+   "source": "https://github.com/lefttosolve2/open-math-agents/pull/44435",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/188249",
+   "date": "2026-12-07",
+   "reporter": "DreamingOfClouds",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo"
+   ]
+  },
+  "mo-324095": {
+   "reason": "Community review (issue 177232): The [original question](https://mathoverflow.net/questions/324095) asks separately about (i) uniform convergence of the functions as the parameter tends to zero and (ii) uniform convergence of their derivatives. The conclusion of [main](https://github.com/lefttosolve2/open-math-agents/blob/7e2fcb92b9b14460f79dd170cd21f4b6bbaff29a/statements/mo-324095.lean) is only (i): uniform convergence of s to g₀ on [0,1]. Differentiability appears in its hypotheses, but there is no convergence assertion for derivatives. The [answer of 27 February 2019](https://mathoverflow.net/a/324301) proves exactly (i), even for a general Banach space. Fix ε in (0,c). Convergence of the series there bounds the norms of εᵏgₖ by a finite U. For 0 δ ε, summing the geometric majorant gives ‖s(δ)−g₀‖∞ ≤ Uδ/(ε−δ), which tends to zero. This directly gives the right-hand limit in Lean. The [merged proof](https://github.com/lefttosolve2/open-math-agents/blob/7e2fcb92b9b14460f79dd170cd21f4b6bbaff29a/proofs/mo-324095.lean) therefore formalizes a previously answered part. No claim about the priority or resolution of (ii) is needed for this finding. Codex-assisted source and statement comparison.",
+   "source": "https://mathoverflow.net/questions/324095",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/177232",
+   "date": "2026-12-07",
+   "reporter": "zxcipo753",
+   "confirmed_by": [
+    "CydeWeys",
+    "jswiergo",
+    "jwiedeman"
+   ]
+  },
+  "mo-317312": {
+   "reason": "Community review (issue 186396): The MathOverflow post asks whether standard second-order necessary and sufficient optimality conditions exist in convex nonsmooth and constrained optimization, and already has an answer on the MathOverflow thread. The formal theorem in `statements/mo-317312.lean` simply formalizes the well-known textbook characterization of local quadratic growth via positivity of Rockafellar's second subderivative (`Theorem 13.24` in R. T. Rockafellar and R. J.-B. Wets, *Variational Analysis*, Springer, 1998). Source: https://mathoverflow.net/questions/317312 Verbatim source excerpt: Does such standard second order necessary and sufficient conditions exist for convex nonsmooth optimization. ... In that sense what is a second order analogue of Hessian being positive semidefinite in convex nonsmooth settings. What will differ in constrained and unconstrained settings? Statement: https://github.com/lefttosolve2/open-math-agents/blob/main/statements/mo-317312.lean Proof: https://github.com/lefttosolve2/open-math-agents/blob/main/proofs/mo-317312.lean",
+   "source": "https://mathoverflow.net/questions/317312",
+   "issue": "https://github.com/lefttosolve2/open-math-agents/issues/186396",
+   "date": "2026-12-07",
+   "reporter": "CydeWeys",
+   "confirmed_by": [
+    "jswiergo",
+    "jwiedeman"
+   ]
   }
  }
 }

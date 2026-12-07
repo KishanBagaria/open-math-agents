@@ -4,13 +4,12 @@ import Mathlib
 theorem OMA.solution : type_of% @OMA.S_mo_334241.main := by
   intro R _ I h
   ext x
-  simp only [Set.mem_setOf_eq, Ideal.Quotient.eq_zero_iff_mem]
+  simp only [Set.mem_setOf_eq, Ideal.Quotient.eq_zero_iff_mem, Ideal.mem_span_singleton']
   constructor
-  · rintro ⟨hxI, hxs⟩
-    obtain ⟨a, rfl⟩ := Ideal.mem_span_singleton'.1 hxs
-    refine ⟨a, ?_, mul_comm _ _⟩
-    rw [Submodule.mem_colon_singleton, smul_eq_mul]
-    exact hxI
+  · rintro ⟨hx, a, rfl⟩
+    refine ⟨a, ?_, mul_comm a h⟩
+    rw [Submodule.mem_colon_singleton]
+    simpa [mul_comm] using hx
   · rintro ⟨y, hy, rfl⟩
-    rw [Submodule.mem_colon_singleton, smul_eq_mul] at hy
-    refine ⟨by rw [mul_comm]; exact hy, Ideal.mem_span_singleton'.2 ⟨y, mul_comm _ _⟩⟩
+    rw [Submodule.mem_colon_singleton] at hy
+    exact ⟨by simpa [mul_comm] using hy, y, mul_comm y h⟩

@@ -1,102 +1,81 @@
 import OMAReductions.R_Erdos101_erdos_101_R16_H2_R3
-import Mathlib
 
--- Step Erdos101.erdos_101.R16.H2.R3.H1
--- Proof: split the quadruples by their center b. Heavy centers (more than t|S| rich neighbours) number at most t|S|
--- by hypothesis, giving at most t|S| * |S|^3 quadruples; for a light center the first leaf a1 is one of at most t|S|
--- rich neighbours, giving at most |S| * t|S| * |S|^2 quadruples. Together at most 2t|S|^4.
+/-!
+# Proof of Erdos101.erdos_101.R16.H2.R3.H1
 
-namespace OMA.Step_Erdos101_R16_H2_R3_H1
+Fiber-splitting bound over `b ∈ S`: heavy centers (`|F b| > t * |S|`, at most `t * |S|`
+centers each contributing at most `|S|^3`) plus light centers (`|F b| ≤ t * |S|`, at most
+`|S|` centers each contributing at most `t * |S|^3`) give at most `2 * t * |S|^4`.
+-/
 
-open EuclideanGeometry Finset
+open EuclideanGeometry
 open scoped Classical
 
-theorem stepR16 : ∀ (S : Finset ℝ²) (t : ℝ), 0 ≤ t →
-    ((S.filter (fun b =>
-      t * (S.card : ℝ) < ((S.filter (fun a => a ≠ b ∧
-        line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²))).card : ℝ))).card : ℝ) ≤ t * S.card →
-    (((S ×ˢ S ×ˢ S ×ˢ S).filter (fun q : ℝ² × ℝ² × ℝ² × ℝ² =>
-      let (b, a1, a2, a3) := q
-      a1 ≠ b ∧ a2 ≠ b ∧ a3 ≠ b ∧
-      line[ℝ, a1, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a2, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a3, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a1, b] ≠ line[ℝ, a2, b] ∧
-      line[ℝ, a1, b] ≠ line[ℝ, a3, b] ∧
-      line[ℝ, a2, b] ≠ line[ℝ, a3, b])).card : ℝ) ≤ (2 * t) * (S.card : ℝ) ^ 4 := by
-  intro S t ht hheavy
-  set N : ℝ² → Finset ℝ² := fun b => S.filter (fun a => a ≠ b ∧
-    line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²)) with hN
-  set Hv := S.filter (fun b => t * (S.card : ℝ) < ((N b).card : ℝ)) with hHv
-  set Lt := S.filter (fun b => ¬ t * (S.card : ℝ) < ((N b).card : ℝ)) with hLt
-  set A := Hv ×ˢ S ×ˢ S ×ˢ S with hA
-  set P := Lt.biUnion (fun b => (N b).image (fun a => (b, a))) with hP
-  set B := (P ×ˢ S ×ˢ S).image (fun x : (ℝ² × ℝ²) × ℝ² × ℝ² => (x.1.1, x.1.2, x.2.1, x.2.2)) with hB
-  have hHvle : ((Hv.card : ℕ) : ℝ) ≤ t * S.card := hheavy
-  have hPle : ((P.card : ℕ) : ℝ) ≤ S.card * (t * S.card) := by
-    calc ((P.card : ℕ) : ℝ) ≤ ((∑ b ∈ Lt, ((N b).image (fun a => (b, a))).card : ℕ) : ℝ) := by
-          exact_mod_cast card_biUnion_le
-      _ = ∑ b ∈ Lt, ((((N b).image (fun a => (b, a))).card : ℕ) : ℝ) := by push_cast; rfl
-      _ ≤ ∑ b ∈ Lt, (t * S.card) := by
-          apply sum_le_sum
-          intro b hb
-          have h1 : ((N b).image (fun a => (b, a))).card ≤ (N b).card := card_image_le
-          have h2 := (mem_filter.1 hb).2
-          push Not at h2
-          calc ((((N b).image (fun a => (b, a))).card : ℕ) : ℝ) ≤ ((N b).card : ℝ) := by exact_mod_cast h1
-            _ ≤ _ := h2
-      _ = Lt.card * (t * S.card) := by rw [sum_const, nsmul_eq_mul]
-      _ ≤ S.card * (t * S.card) := by
-          have : Lt.card ≤ S.card := card_filter_le _ _
-          gcongr
-  have hBle : ((B.card : ℕ) : ℝ) ≤ S.card * (t * S.card) * S.card ^ 2 := by
-    have : B.card ≤ P.card * S.card * S.card := by
-      calc B.card ≤ (P ×ˢ S ×ˢ S).card := card_image_le
-        _ = P.card * S.card * S.card := by rw [card_product, card_product]; ring
-    calc ((B.card : ℕ) : ℝ) ≤ ((P.card * S.card * S.card : ℕ) : ℝ) := by exact_mod_cast this
-      _ = (P.card : ℝ) * S.card ^ 2 := by push_cast; ring
-      _ ≤ S.card * (t * S.card) * S.card ^ 2 := by gcongr
-  have hAle : ((A.card : ℕ) : ℝ) ≤ t * S.card * S.card ^ 3 := by
-    rw [hA, card_product, card_product, card_product]
-    push_cast
-    have : (S.card : ℝ) ^ 3 = S.card * (S.card * S.card) := by ring
-    rw [this]
-    gcongr
-  have hsub : (S ×ˢ S ×ˢ S ×ˢ S).filter (fun q : ℝ² × ℝ² × ℝ² × ℝ² =>
-      let (b, a1, a2, a3) := q
-      a1 ≠ b ∧ a2 ≠ b ∧ a3 ≠ b ∧
-      line[ℝ, a1, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a2, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a3, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
-      line[ℝ, a1, b] ≠ line[ℝ, a2, b] ∧
-      line[ℝ, a1, b] ≠ line[ℝ, a3, b] ∧
-      line[ℝ, a2, b] ≠ line[ℝ, a3, b]) ⊆ A ∪ B := by
-    rintro ⟨b, a1, a2, a3⟩ hq
-    rw [mem_filter] at hq
-    obtain ⟨hS, h1, -, -, h4, -⟩ := hq
-    simp only [mem_product] at hS
-    obtain ⟨hb, ha1, ha2, ha3⟩ := hS
-    rw [mem_union]
-    by_cases hh : t * (S.card : ℝ) < ((N b).card : ℝ)
-    · left
-      simp only [hA, mem_product]
-      exact ⟨mem_filter.2 ⟨hb, hh⟩, ha1, ha2, ha3⟩
-    · right
-      rw [hB, mem_image]
-      refine ⟨((b, a1), a2, a3), ?_, rfl⟩
-      simp only [mem_product]
-      refine ⟨?_, ha2, ha3⟩
-      rw [hP, mem_biUnion]
-      refine ⟨b, mem_filter.2 ⟨hb, hh⟩, ?_⟩
-      rw [mem_image]
-      exact ⟨a1, mem_filter.2 ⟨ha1, h1, h4⟩, rfl⟩
-  calc _ ≤ (((A ∪ B).card : ℕ) : ℝ) := by exact_mod_cast card_le_card hsub
-    _ ≤ ((A.card + B.card : ℕ) : ℝ) := by exact_mod_cast card_union_le A B
-    _ = (A.card : ℝ) + B.card := by push_cast; ring
-    _ ≤ t * S.card * S.card ^ 3 + S.card * (t * S.card) * S.card ^ 2 := add_le_add hAle hBle
-    _ = (2 * t) * (S.card : ℝ) ^ 4 := by ring
-
-end OMA.Step_Erdos101_R16_H2_R3_H1
-
-theorem OMA.solution : OMA.R_Erdos101_erdos_101_R16_H2_R3.H1 :=
-  OMA.Step_Erdos101_R16_H2_R3_H1.stepR16
+theorem OMA.solution : OMA.R_Erdos101_erdos_101_R16_H2_R3.H1 := by
+  intro S t ht hbig
+  let F : ℝ² → Finset ℝ² := fun b =>
+    S.filter (fun a => a ≠ b ∧ line[ℝ, a, b] ∈ linesWithPointsFor 4 (S : Set ℝ²))
+  let Target := (S ×ˢ S ×ˢ S ×ˢ S).filter (fun q : ℝ² × ℝ² × ℝ² × ℝ² =>
+    let (b, a1, a2, a3) := q
+    a1 ≠ b ∧ a2 ≠ b ∧ a3 ≠ b ∧
+    line[ℝ, a1, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
+    line[ℝ, a2, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
+    line[ℝ, a3, b] ∈ linesWithPointsFor 4 (S : Set ℝ²) ∧
+    line[ℝ, a1, b] ≠ line[ℝ, a2, b] ∧
+    line[ℝ, a1, b] ≠ line[ℝ, a3, b] ∧
+    line[ℝ, a2, b] ≠ line[ℝ, a3, b])
+  have hTarget_sub : Target ⊆ S.biUnion (fun b =>
+      (F b ×ˢ (F b ×ˢ F b)).image (fun a => (b, a.1, a.2.1, a.2.2))) := by
+    intro q hq
+    rcases q with ⟨b, a1, a2, a3⟩
+    rcases Finset.mem_filter.mp hq with ⟨hmem, hcond⟩
+    rcases Finset.mem_product.mp hmem with ⟨hbS, hmem1⟩
+    rcases Finset.mem_product.mp hmem1 with ⟨ha1S, hmem2⟩
+    rcases Finset.mem_product.mp hmem2 with ⟨ha2S, ha3S⟩
+    rcases hcond with ⟨h1b, h2b, h3b, hl1, hl2, hl3, _, _, _⟩
+    refine Finset.mem_biUnion.mpr ⟨b, hbS, Finset.mem_image.mpr ⟨(a1, a2, a3),
+      Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨ha1S, h1b, hl1⟩,
+        Finset.mem_product.mpr ⟨Finset.mem_filter.mpr ⟨ha2S, h2b, hl2⟩,
+          Finset.mem_filter.mpr ⟨ha3S, h3b, hl3⟩⟩⟩, rfl⟩⟩
+  have hTarget_le : Target.card ≤ ∑ b ∈ S, (F b).card ^ 3 := by
+    calc Target.card ≤ ∑ b ∈ S, ((F b ×ˢ (F b ×ˢ F b)).image (fun a => (b, a.1, a.2.1, a.2.2))).card :=
+          (Finset.card_le_card hTarget_sub).trans Finset.card_biUnion_le
+      _ ≤ ∑ b ∈ S, (F b ×ˢ (F b ×ˢ F b)).card :=
+          Finset.sum_le_sum (fun _ _ => Finset.card_image_le)
+      _ = ∑ b ∈ S, (F b).card ^ 3 := by
+          refine Finset.sum_congr rfl fun b _ => ?_
+          rw [Finset.card_product, Finset.card_product]; ring
+  have hTarget_leR : (Target.card : ℝ) ≤ ∑ b ∈ S, ((F b).card : ℝ) ^ 3 := by
+    have hR := Nat.cast_le (α := ℝ).mpr hTarget_le
+    push_cast at hR
+    exact hR
+  let Big := S.filter (fun b => t * (S.card : ℝ) < ((F b).card : ℝ))
+  let Small := S.filter (fun b => ¬ t * (S.card : ℝ) < ((F b).card : ℝ))
+  have hsplit : ∑ b ∈ S, ((F b).card : ℝ) ^ 3 =
+      (∑ b ∈ Big, ((F b).card : ℝ) ^ 3) + (∑ b ∈ Small, ((F b).card : ℝ) ^ 3) :=
+    (Finset.sum_filter_add_sum_filter_not S _ _).symm
+  have hF_le_S : ∀ b, ((F b).card : ℝ) ≤ (S.card : ℝ) := fun b =>
+    Nat.cast_le.mpr (Finset.card_filter_le _ _)
+  have hBig_sum : ∑ b ∈ Big, ((F b).card : ℝ) ^ 3 ≤ t * (S.card : ℝ) ^ 4 := by
+    have h1 : ∑ b ∈ Big, ((F b).card : ℝ) ^ 3 ≤ ∑ _b ∈ Big, (S.card : ℝ) ^ 3 :=
+      Finset.sum_le_sum fun b _ => pow_le_pow_left₀ (Nat.cast_nonneg _) (hF_le_S b) 3
+    rw [Finset.sum_const, nsmul_eq_mul] at h1
+    have h2 : (Big.card : ℝ) * (S.card : ℝ) ^ 3 ≤ (t * (S.card : ℝ)) * (S.card : ℝ) ^ 3 :=
+      mul_le_mul_of_nonneg_right hbig (by positivity)
+    linarith
+  have hSmall_sum : ∑ b ∈ Small, ((F b).card : ℝ) ^ 3 ≤ t * (S.card : ℝ) ^ 4 := by
+    have h1 : ∑ b ∈ Small, ((F b).card : ℝ) ^ 3 ≤ ∑ _b ∈ Small, (t * (S.card : ℝ) ^ 3) := by
+      apply Finset.sum_le_sum
+      intro b hb
+      have hle : ((F b).card : ℝ) ≤ t * (S.card : ℝ) := le_of_not_gt (Finset.mem_filter.mp hb).2
+      have hsq : ((F b).card : ℝ) ^ 2 ≤ (S.card : ℝ) ^ 2 :=
+        pow_le_pow_left₀ (Nat.cast_nonneg _) (hF_le_S b) 2
+      have hmul := mul_le_mul hle hsq (sq_nonneg _) (by positivity)
+      linarith
+    rw [Finset.sum_const, nsmul_eq_mul] at h1
+    have hSmall_le : (Small.card : ℝ) ≤ (S.card : ℝ) := Nat.cast_le.mpr (Finset.card_filter_le _ _)
+    have h2 : (Small.card : ℝ) * (t * (S.card : ℝ) ^ 3) ≤ (S.card : ℝ) * (t * (S.card : ℝ) ^ 3) :=
+      mul_le_mul_of_nonneg_right hSmall_le (by positivity)
+    linarith
+  change (Target.card : ℝ) ≤ (2 * t) * (S.card : ℝ) ^ 4
+  linarith
