@@ -6,7 +6,7 @@ For a representable positive integer $n$, let $m(n)$ be the least absolute coord
 $$
 n=22\cdot4^j\quad\text{or}\quad n=43\cdot4^j,\qquad j\ge0.
 $$
-This is a computer-assisted theorem. The finite classification below uses only exact integer arithmetic. The remainder of the proof explains how a modulo-$23^2$ result forces an exact classification over the integers. [OEIS A375204](https://oeis.org/A375204) · [Original least-coordinate question](https://math.stackexchange.com/questions/4985056/large-smallest-square-in-a-sum-of-three-squares)
+The complete proof is verified by Lean 4.33.1 using only propositional extensionality, classical choice and quotient soundness. The Lean kernel checks the finite inequality certificates, the rigidity argument and both directions of the classification. [Full single-file Lean proof](proofs/oeis-a375204.R2.H1.R1.H3.lean) The remainder of the proof explains how a modulo-$23^2$ result forces an exact classification over the integers. [OEIS A375204](https://oeis.org/A375204) · [Original least-coordinate question](https://math.stackexchange.com/questions/4985056/large-smallest-square-in-a-sum-of-three-squares)
 
 ## The finite calculation
 
@@ -56,7 +56,7 @@ Suppose an odd prime $q$ divides $t$. By Lagrange's four-square theorem write $q
 
 Finally, the only unordered nonnegative triples of norms 22 and 43 are $(2,3,3)$ and $(3,3,5)$ respectively, as direct enumeration of squares up to 43 shows. Their smallest coordinates give $6\cdot2^2>22$ and $6\cdot3^2>43$. Squares are 0 or 1 modulo 4, so every representation of $4n$ has all coordinates even and $m(4n)=2m(n)$. Both base integers are nonsquares modulo 23, and multiplication by 4 preserves their square classes. This proves the converse and completes the classification.
 
-The mathematics above concerns representable inputs. Under the project's convention of a zero minimum at unrepresentable inputs, those inputs satisfy $6m(n)^2\le n$ immediately. The companion code verifies the finite polyhedral and modular classifications. The Lean companions prove the odd-prime scaling obstruction, the distinction between the two square classes and the exact least coordinates on both exceptional families. The full classification still uses the finite Python certificate and the written divisibility argument. [Odd-prime scaling](Axes.lean) · [Exact exceptional families](AxisBases.lean)
+The mathematics above concerns representable inputs. Under the project's convention of a zero minimum at unrepresentable inputs, those inputs satisfy $6m(n)^2\le n$ immediately. The companion code verifies the finite polyhedral and modular classifications. The Lean companions prove the odd-prime scaling obstruction, the distinction between the two square classes and the exact least coordinates on both exceptional families. The full Lean file independently checks all three finite tables and the divisibility argument using the kernel. The Python programs provide a separate reproducible calculation. [Odd-prime scaling](Axes.lean) · [Exact exceptional families](AxisBases.lean)
 
 
 ## Coverage of the known congruence families

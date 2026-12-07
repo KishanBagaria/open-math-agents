@@ -1,0 +1,7 @@
+'OMA.R_oeis_a375204_R2_H1_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.Axis23Cert.exact_mod23' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.solution' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.Axis23.rigid' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.Axis23Cert.base_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.Axis23Cert.liftA_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.Axis23Cert.liftB_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
