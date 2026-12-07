@@ -340,36 +340,36 @@ end OMA.WordOverlap
 namespace OMA.R_mo_250290_R1
 open OMA.S_mo_250290 OMA.WordOverlap
 
-/-- Bound the length of a shortest overlap when it fills at least one iterate. -/
+/-- A computable bound for bounded orbits of individual letters. -/
 def H1 : Prop :=
-  ∃ F : List (List ℕ) → ℕ, Computable F ∧ ∀ (r : List (List ℕ)) (m k : ℕ) (w : List ℕ),
+  ∃ F : List (List ℕ) → ℕ, Computable F ∧ ∀ (r : List (List ℕ)),
     2 ≤ r.length → (∀ v ∈ r, ∀ i ∈ v, i < r.length) →
-    w ≠ [] → w.IsPrefix ((substitute r)^[m] [0]) → w.IsSuffix ((substitute r)^[k] [1]) →
-    (∀ (i j : ℕ) (v : List ℕ), v ≠ [] → v.IsPrefix ((substitute r)^[i] [0]) →
-      v.IsSuffix ((substitute r)^[j] [1]) → w.length ≤ v.length) →
-    (w = (substitute r)^[m] [0] ∨ w = (substitute r)^[k] [1]) → w.length ≤ F r
+    ∀ a < r.length, (∃ B : ℕ, ∀ n : ℕ, ((substitute r)^[n] [a]).length ≤ B) →
+      ∀ n : ℕ, ((substitute r)^[n] [a]).length ≤ F r
 
-/-- Bound the length of a shortest overlap when it is proper on both sides. -/
+/-- A computable bound on a shortest overlap when both seed length orbits are unbounded. -/
 def H2 : Prop :=
-  ∃ F : List (List ℕ) → ℕ, Computable F ∧ ∀ (r : List (List ℕ)) (m k : ℕ) (w : List ℕ),
-    2 ≤ r.length → (∀ v ∈ r, ∀ i ∈ v, i < r.length) →
-    w ≠ [] → w.IsPrefix ((substitute r)^[m] [0]) → w.IsSuffix ((substitute r)^[k] [1]) →
-    (∀ (i j : ℕ) (v : List ℕ), v ≠ [] → v.IsPrefix ((substitute r)^[i] [0]) →
-      v.IsSuffix ((substitute r)^[j] [1]) → w.length ≤ v.length) →
-    w ≠ (substitute r)^[m] [0] → w ≠ (substitute r)^[k] [1] → w.length ≤ F r
+  ∃ G : List (List ℕ) → ℕ, Computable G ∧ ∀ r : List (List ℕ),
+    (∀ B : ℕ, ∃ n : ℕ, B < ((substitute r)^[n] [0]).length) →
+    (∀ B : ℕ, ∃ n : ℕ, B < ((substitute r)^[n] [1]).length) →
+    HasOverlap r → ∃ (m k : ℕ) (w : List ℕ), w ≠ [] ∧ w.length ≤ G r ∧
+      w.IsPrefix ((substitute r)^[m] [0]) ∧ w.IsSuffix ((substitute r)^[k] [1])
 
 theorem main : H1 → H2 → type_of% @OMA.S_mo_250290.main := by
+  classical
   rintro ⟨F,hF,Fb⟩ ⟨G,hG,Gb⟩
   apply computable_iff_bound.mpr
-  refine ⟨fun r => F r + G r, Primrec.nat_add.to_comp.comp hF hG, ?_⟩
+  refine ⟨fun r => F r+G r,Primrec.nat_add.to_comp.comp hF hG,?_⟩
   intro r h
-  obtain ⟨m,k,w,ne,p,s,least,_⟩ := minimal_overlap r h
-  refine ⟨m,k,w,ne,?_,p,s⟩
-  change w.length ≤ F r + G r
-  by_cases he : w = (substitute r)^[m] [0] ∨ w = (substitute r)^[k] [1]
-  · have small := Fb r m k w h.1 h.2.1 ne p s least he
-    omega
-  · have small := Gb r m k w h.1 h.2.1 ne p s least (fun e => he (Or.inl e)) (fun e => he (Or.inr e))
-    omega
+  obtain ⟨N2,closed,m,k,w,ne,p,s⟩ := h
+  by_cases hL : ∃ B : ℕ, ∀ n : ℕ, ((substitute r)^[n] [0]).length ≤ B
+  · have small := p.length_le.trans (Fb r N2 closed 0 (by omega) hL m)
+    exact ⟨m,k,w,ne,small.trans (Nat.le_add_right _ _),p,s⟩
+  by_cases hR : ∃ B : ℕ, ∀ n : ℕ, ((substitute r)^[n] [1]).length ≤ B
+  · have small := s.length_le.trans (Fb r N2 closed 1 (by omega) hR k)
+    exact ⟨m,k,w,ne,small.trans (Nat.le_add_right _ _),p,s⟩
+  push Not at hL hR
+  obtain ⟨m',k',u,nu,ul,pu,su⟩ := Gb r hL hR ⟨N2,closed,m,k,w,ne,p,s⟩
+  exact ⟨m',k',u,nu,ul.trans (Nat.le_add_left _ _),pu,su⟩
 
 end OMA.R_mo_250290_R1
