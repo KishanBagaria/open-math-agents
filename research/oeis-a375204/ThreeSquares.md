@@ -1,0 +1,19 @@
+# A short coordinate for sums of three squares
+
+Let `m(n)` be the least absolute value of a coordinate in an integral representation of `n` as a sum of three squares. Set `m(n)=0` for unrepresentable integers, as in the natural-number cast in the formal problem.
+
+**Theorem.** For every nonnegative integer `n` in a residue class other than 3, 7, 12 or 13 modulo 15, one has `6 m(n)² ≤ n`. The inequality also holds for every `n=9ʲu` with `u ≡ 2 (mod 3)`. Together these classes have natural density 3/4. Equality occurs at `n=6`, where a representation is `1²+1²+2²`, and 6 is not a sum of two squares.
+
+Take a least-coordinate representation, and write `m=m(n)`. If `n<6m²`, each absolute coordinate is at least `m` and strictly below `2m`. Otherwise their squared sum is at least `4m²+m²+m²`.
+
+**Reflection modulo three.** Suppose `n ≡ 2 (mod 3)`. Exactly two coordinates have nonzero residue. We can place minus on one coordinate so the signed sum vanishes modulo three. If the two nonzero residues agree, negate one of them. If they differ, negate the coordinate divisible by three. Write the signed triple `(i,j,−h)` with `i≤j`, and let `t=(i+j−h)/3`. Subtracting `2t` from each coordinate preserves the squared norm. Its new first entry is `(i−2j+2h)/3`. The numerator lies strictly between `−3m` and `3m`, contradicting the choice of `m`.
+
+**Rotation modulo five.** The possible squared residues are `0,1,−1`. If all coordinate pairs have nonzero squared sum modulo five, there is at most one zero residue and the remaining squared residues have the same sign. Their total is therefore 2 or 3 modulo five. For each other residue class of `n`, choose a pair `a,b` with `a²+b²≡0 (mod 5)`. In some order it has `3a−4b≡0 (mod 5)`; then `4a+3b≡0 (mod 5)` also. Replacing the pair by `((3a−4b)/5,(4a+3b)/5)` preserves the squared norm. Its first coordinate has absolute value below `m` because `m≤a,b<2m`.
+
+**Multiplication by nine.** If `9n` is represented by three squares, then `n` is represented as well. In a representation of `9n`, the coordinates either are all multiples of three or are all nonzero modulo three. In the latter case choose signs so that the coordinates are `1+3u,1+3v,1+3w`. Expanding the sum modulo nine gives `u+v+w ≡ 1 (mod 3)`. Thus `t=1+u+v+w`, their arithmetic mean, is 2 modulo three. Subtract `2t` from every coordinate to obtain a vector of the same squared norm, now divisible by three in every coordinate. Divide by three to represent `n`. Scaling a least-coordinate representation of `n` then gives `m(9n)≤3m(n)`, including unrepresentable inputs with the convention above. The short-coordinate inequality propagates to all powers of nine.
+
+Three fifths of all integers have a square residue modulo five. Among the others, the disjoint classes `9ʲ(3k+2)` have relative density `∑ⱼ 1/(3·9ʲ)=3/8` by the Chinese remainder theorem. The tail after `j≥J` consists of multiples of `9ᴶ`, justifying the infinite sum. Thus the total density of the certified classes is `3/5+(2/5)(3/8)=3/4`.
+
+Chai Wah Wu conjectured the record-value description. The earlier reduction by @Air-crypto showed that an upper bound for the least coordinate with coefficient 6, together with a stronger bound under an additional prime-divisor hypothesis, would prove it. The two rotations settle the coefficient-6 bound in the stated classes. The general upper bounds and record-value description remain open. [OEIS A375204](https://oeis.org/A375204) · [Original question on the least coordinate](https://math.stackexchange.com/questions/4985056/large-smallest-square-in-a-sum-of-three-squares) · [Earlier reduction](https://github.com/lefttosolve2/open-math-agents/pull/175414#reductions/oeis-a375204.R2.lean)
+
+The official reduction includes both rotations. The companion Lean file verifies propagation through powers of nine. The density follows from the calculation above.
