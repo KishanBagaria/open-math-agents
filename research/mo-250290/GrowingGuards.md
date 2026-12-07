@@ -1,0 +1,7 @@
+# Exponential overlaps with two unbounded seed orbits
+
+The exponential lower bound also holds in the remaining unbounded case of [MathOverflow 250290](https://mathoverflow.net/questions/250290/question-about-combinatorics-on-words). For every $d\ge0$, a nonerasing substitution on $2d+7$ letters with rule lengths at most four has both seed lengths tending to infinity and just one nonempty overlap. That word has length $2^d+2$. Each seed first realizes it at iterate $d+1$.
+
+Take the guarded version of the [doubling-chain construction](Exponential.md) and replace the fixed guard rule $C\mapsto C$ with $C\mapsto CC$. At iterate $j+1$, the left word is the old sentinel-framed word followed by $C^{2^j}$, and the right word begins with $C^{2^j}$ followed by its old framed word. Both lengths exceed $2^j$. A possible overlap starts with the left marker $S$, so its first letter is already past the guards in the right word. It contains no $C$. It must therefore end before the guards in the left word. This leaves exactly the overlaps of the original, unguarded frames. Their only common word is $ST^{2^d}E$.
+
+The theorem $\texttt{exponential\_unbounded}$ in the Lean companion proves existence, simultaneous unboundedness, exact overlap length, and the earliest possible indices. The theorem $\texttt{overlap}$ identifies the word, and $\texttt{rule\_size}$ checks the alphabet size and rule lengths. The iterate formula $\texttt{orbit}$ gives the pointwise lower bound throughout each tail. [Lean companion](GrowingGuards.lean)

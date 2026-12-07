@@ -1,0 +1,5 @@
+one-step global survivors 2 [((1, 1, 17), 1), ((1, 13, 13), 1)]
+seed (1, 1, 17) surviving lifts 1 [((1, 1, 178), ((3, 3, 5), 3))]
+seed (1, 13, 13) surviving lifts 1 [((1, 266, 266), ((24, 36, 36), 24))]
+axis (2, 3, 3) verified signed candidates 48 matches 2 trace on transverse plane -42/23
+axis (3, 3, 5) verified signed candidates 48 matches 2 trace on transverse plane 3/23
