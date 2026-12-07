@@ -1,4 +1,6 @@
-# Symmetric extremal rectangle-free matrices near projective-plane orders
+# Auxiliary constructions near projective-plane orders
+
+The four-deletion case was settled before this work by LDJAI, together with symmetric attainment. An earlier version of this note overlooked the existing result under A072567. The table and elementary bounds below are preliminary lemmas. For the completed five-deletion result and its provenance, see [Five deletions](FifthDeletion.md) and [LDJAI’s merged proof](https://github.com/lefttosolve2/open-math-agents/pull/40107).
 
 Let $z(n)$ denote the largest number of ones in an $n$ by $n$ zero-one matrix with no all-one two-by-two submatrix, and let $s(n)$ be the corresponding maximum for symmetric matrices. Diagonal ones are allowed. The A352801 conjecture asks whether $s(n)=z(n)$ for every $n$. [OEIS A352801](https://oeis.org/A352801)
 
@@ -42,6 +44,3 @@ If the right side is below $2t(q+1)m$, the largest $m$ row weights sum to less t
 
 In the last line the difference $2t(q+1)m-m(m-1)-nt(t+1)$ equals $2q-18$. For three deletions the two small cases use $z(4)\le9$ and $z(10)\le34$. At order ten, the inequality with $m=6,t=2$ bounds the six heaviest rows by 22 entries, and the other four each have at most three.
 
-## Remaining obligations
-
-For four deletions it suffices to handle matrices exceeding $B-6q+2$. At $q\ge10$ their only possible weight is $B-6q+3$. Either excluding this weight or constructing a symmetric matrix of that weight would settle the corresponding order. At other orders, the remaining obligation concerns matrices beating every applicable construction above. The supplied Lean reduction is conditional on these two obligations. Its symmetric constructions, upper bounds, and equality for one through three deletions are unconditional theorems.
