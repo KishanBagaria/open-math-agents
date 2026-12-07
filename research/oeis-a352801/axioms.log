@@ -1,0 +1,4 @@
+'OMA.R_oeis_a352801_R1_H2_R1.punctured_family' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a352801_R1_H2_R1.first_three' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.PuncturedPolarity.upper_four' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a352801_R1_H2_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
