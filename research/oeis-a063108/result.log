@@ -1,0 +1,9 @@
+Enumerated 7745960 crossing inputs and 7742602 distinct crossing values.
+Reached endpoint or prior verified path for 1000000 starts, 10850540924 literal steps.
+Reached endpoint or prior verified path for 2000000 starts, 15475313157 literal steps.
+Reached endpoint or prior verified path for 3000000 starts, 18447515190 literal steps.
+Reached endpoint or prior verified path for 4000000 starts, 21264668701 literal steps.
+Reached endpoint or prior verified path for 5000000 starts, 24054903417 literal steps.
+Reached endpoint or prior verified path for 6000000 starts, 27385543032 literal steps.
+Reached endpoint or prior verified path for 7000000 starts, 30977183061 literal steps.
+PASS: 7742602 distinct starts, 36073021800 literal steps, endpoint 40002000529377945765.

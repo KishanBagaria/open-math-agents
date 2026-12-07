@@ -1,0 +1,2 @@
+'OMA.DigitBarrier.all_starts_of_bounded_families' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.DigitBarrier.explicit_landmarks' depends on axioms: [propext, Classical.choice, Quot.sound]

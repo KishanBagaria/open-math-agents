@@ -1,0 +1,2 @@
+'OMA.SophieHankel.sophie_primes_iff_unit_minors' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.SophieHankel.prime_in_dyadic_interval' depends on axioms: [propext, Classical.choice, Quot.sound]
