@@ -1,0 +1,39 @@
+# How many primes could cover all append-three extensions?
+
+Let \(p\) be a prime and let \(N_p(k)\) be the integer obtained by appending \(k\) copies of the decimal digit 3. The identity
+\[
+3N_p(k)+1=(3p+1)10^k
+\]
+also holds at \(k=0\), where \(N_p(0)=p\). OEIS asks whether every prime \(p\ge5\) has a prime extension at some positive length. A finite set providing a proper prime factor at every length would disprove the conjecture for that prefix. [OEIS A232210](https://oeis.org/A232210)
+
+**No six primes suffice.** For every prime prefix \(p\ne3\) and every set of at most six primes coprime to ten, there are arbitrarily large \(k\) for which none of those primes divides \(N_p(k)\). Two proposed exceptional prefixes require at least 319 and 270 primes, respectively. Any covering of the tail for the third prefix below needs at least 161,201 primes.
+
+| Prime prefix | Multiplicative order of 10 modulo \(3p\) | Minimum number of primes in any eventual cover |
+| ---: | ---: | ---: |
+| 26,293 | \(7\cdot313\) | 319 |
+| 86,287 | \(2\cdot73\cdot197\) | 270 |
+| 322,403 | \(161201\), prime | 161,201 |
+
+The earlier reduction by retiredrats established that every such cover contains the prime prefix, and used a 3,358-entry table to exclude covers contained in that catalogue. The root desk notes also record the factorization of the order at 26,293. The bounds here allow every prime as a potential divisor. They follow from applying the Mycielski function bound for covers by residue classes. Lettl and Sun proved a general form in their Theorem 2.1. [Earlier reduction](https://github.com/lefttosolve2/open-math-agents/blob/main/reductions/oeis-a232210.R2.lean), [Lettl and Sun](https://doi.org/10.4064/aa131-4-3)
+
+## A uniquely covered exponent
+
+For a prime \(q\) coprime to ten, put \(d_q=\operatorname{ord}_{3q}(10)\). The exponents at which \(q\) divides \(N_p(k)\) form one residue class modulo \(d_q\), or the empty set. Indeed the divisibility condition says \((3p+1)10^k\equiv1\pmod{3q}\). If one exponent satisfies that condition, it holds at a second precisely when the corresponding powers of ten agree modulo \(3q\). Every eventual finite covering therefore covers all exponents, including zero.
+
+For a positive integer \(d\) write \(f(d)=\sum_{\ell\mid d}v_\ell(d)(\ell-1)\), summing over primes. Suppose one member of a cover by \(K\) residue classes is the only member at zero, and its modulus is \(d\). Then \(K\ge 1+f(d)\).
+
+Choose a prime \(\ell\mid d\). Let \(T\) be the product of the moduli in the cover that are coprime to \(\ell\). Any class covering one of \(T,2T,\dots,(\ell-1)T\) has modulus divisible by \(\ell\). Otherwise the modulus divides \(T\), and that class would also contain zero. The \(\ell-1\) points have distinct nonzero residues modulo \(\ell\). Their covering classes are therefore distinct and miss all multiples of \(\ell\). Restrict the remaining cover to those multiples and divide their exponents by \(\ell\). The unique class at zero now has modulus \(d/\ell\), and the restricted cover has lost at least \(\ell-1\) classes. Iteration proves the bound. At exponent zero in the decimal sequence, the only possible covering prime is \(p\) itself. The three numerical bounds follow by substitution.
+
+## The finite computation
+
+Remove covering primes one at a time while the remaining set still covers. Each member \(q\) of the resulting irredundant cover has a private exponent. Translating by this exponent gives \(1+f(d_q)\le K\) for every retained prime. Since \(\ell\le 2^{\ell-1}\) for primes \(\ell\), each \(d_q\le 2^{K-1}\).
+
+For \(K\le6\), the possible orders are
+\[
+1,2,3,4,5,6,8,9,10,12,16,18,24,32.
+\]
+Every covering prime divides \(10^m-1\) for at least one listed \(m\). The least common multiple of those numbers has exactly 23 distinct prime divisors, including 3. The prefix would itself have to be one of those primes. For each of the other 22 primes the kernel checks a suffix of length at most three whose value is coprime to the entire common multiple. For example the prefix 1,409 escapes on appending three digits. Periodicity propagates each escape to arbitrarily large lengths. This proves the six-prime exclusion uniformly over all prime prefixes other than 3.
+
+For any fixed \(K\) the same argument bounds every search involved. Put \(B=2^{K-1}\). Each prime in an irredundant cover, including the prefix, is smaller than \(10^B\). All its periods divide \(B!\), so coverage, overlap and private exponents can be tested within one period. If a covered extension is prime, it must equal a member of the cover. Its length is therefore less than \(B\). The submitted reduction splits the remaining finite tests for \(K\ge7\) into partitions and covers with an overlap. Its converse proves their equivalence to the exact finite-covering step. A prime extension for either proposed exceptional prefix remains open. [Exact Lean file](oeis-a232210.R2.H1.R1.lean)
+
+Lean 4.33.1 checked the reduction, its converse, the six-prime theorem and the three numerical lower bounds using only propositional extensionality, classical choice, and quotient soundness.
