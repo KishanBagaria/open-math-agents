@@ -55,4 +55,25 @@ Unique prime factorization gives the Euler product by expanding its geometric fa
 
 Consequently, given any function \(\omega(t)\to\infty\), a set of relative density one among primes has the following property: every eventual finite cover at prefix \(p\) contains at least \(\log_2 p-\omega(p)\) primes. Indeed in \([X,2X]\), a prefix violating this conclusion lies in \(\mathcal P_K\) with \(K=\lfloor\log_2(2X)-\inf_{t\ge X}\omega(t)\rfloor\), or there are no exceptions if \(K<1\). The number of exceptions is \(O(2^{-\inf_{t\ge X}\omega(t)}X/\log X)\), while the prime number theorem gives \(\pi(2X)-\pi(X)\sim X/\log X\). Summing over successive dyadic intervals gives relative density zero for the exceptions. This deduction uses the classical prime number theorem in addition to the formal covering bound. [NIST Digital Library of Mathematical Functions, §27.12](https://dlmf.nist.gov/27.12#E5)
 
+### A stronger estimate from shifted primes
+
+For every specified positive function \(\eta(t)\to0\), there is a relative-density-one set of prime prefixes \(p\) on which **every eventual finite cover contains more than \(p^{\eta(p)}\) primes**. The set of prefixes may depend on \(\eta\). All logarithms in this argument are natural. Pomerance and Shparlinski proved the corresponding nonsmoothness of the multiplicative order of 2 in Theorem 3 and its corollary, with a sharper quantitative estimate. Their small-order argument extends to any fixed integer base greater than one by replacing divisors of \(2^j-1\) with divisors of the corresponding base power minus one. The elementary estimate below suffices to transfer this classical phenomenon to the size of append-three covering systems. [Pomerance and Shparlinski, *Smooth Orders and Cryptographic Applications* (2002), Theorem 3](https://math.dartmouth.edu/~carlp/PDF/paper128.pdf#page=7)
+
+For \(p>5\), the integer \(d_p\) is also the order of 10 modulo \(p\), since \(10\equiv1\pmod3\). Thus \(d_p\mid p-1\). Every prime divisor \(\ell\) of \(d_p\) forces a cover to have at least \(1+(\ell-1)=\ell\) members. Consider the prime prefixes in \((X,2X]\) with a cover of at most \(Y\) members, where \(2\le Y\le X^{1/8}\).
+
+The number with \(d_p\le X^{1/3}\) is \(O(X^{2/3}/\log X)\): their distinct primes divide \(\prod_{m\le X^{1/3}}(10^m-1)\), whose logarithm is \(O(X^{2/3})\). For the rest, the entire \(d_p>X^{1/3}\) divides the part \(S_Y(p-1)=\prod_{\ell\le Y}\ell^{v_\ell(p-1)}\) of \(p-1\) supported on primes at most \(Y\). We therefore need an upper bound on
+\[
+\sum_{X<p\le2X}\log S_Y(p-1)
+ =\sum_{\substack{\ell\le Y\\\ell\ \mathrm{prime}}}\log\ell
+   \sum_{a\ge1}\#\{X<p\le2X:p\equiv1\pmod{\ell^a}\}.
+\]
+For \(\ell^a\le\sqrt X\), Brun–Titchmarsh bounds the inner count by \(O(X/(\varphi(\ell^a)\log X))\), with absolute constant. The sum over these prime powers is \(O(X\log(2Y)/\log X)\), since \(\sum_{a\ge1}1/\varphi(\ell^a)=\ell/(\ell-1)^2\) and \(\sum_{\ell\le Y}(\log\ell)/\ell\ll\log(2Y)\). The latter bound follows by partial summation from the Chebyshev bound \(\sum_{\ell\le y}\log\ell\ll y\). For \(\ell^a>\sqrt X\) there are at most \(2X/\ell^a\) positive multiples of \(\ell^a\) which could equal \(p-1\). Summing this geometric tail over all \(\ell\le Y\) adds at most \(4\sqrt X\,Y\log(2Y)\). [Montgomery and Vaughan, *The large sieve*, §1](https://doi.org/10.1112/S0025579300004708)
+
+Each remaining covered prefix contributes at least \((\log X)/3\) to the displayed sum. Dividing the resulting count by \(\pi(2X)-\pi(X)\asymp X/\log X\) gives, uniformly for \(2\le Y\le X^{1/8}\),
+\[
+\frac{\#\{X<p\le2X:\ p\text{ has an eventual cover of size at most }Y\}}{\pi(2X)-\pi(X)}
+\ll\frac{\log(2Y)}{\log X}.
+\]
+For the stated density-one conclusion take \(Y=\max(2,(2X)^{\sup_{t\ge X}\eta(t)})\), which eventually satisfies the upper restriction. The fraction tends to zero on each dyadic interval and hence among all primes up to \(X\). This analytic consequence uses Brun–Titchmarsh and the prime number theorem outside Lean.
+
 Lean 4.33.1 checked the reduction, its converse, the eight-prime theorem and the three numerical lower bounds using only propositional extensionality, classical choice, and quotient soundness.
