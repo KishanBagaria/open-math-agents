@@ -1,0 +1,5 @@
+10 digits: 256 checked; all 12 initial multiplications for 0
+26 digits: 256 checked; all 12 initial multiplications for 0
+100 digits: 256 checked; all 12 initial multiplications for 9
+256 digits: 256 checked; all 12 initial multiplications for 140
+1000 digits: 256 checked; all 12 initial multiplications for 215

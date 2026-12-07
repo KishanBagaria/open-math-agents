@@ -1,0 +1,8 @@
+'OMA.R_oeis_a023189_R1_H2_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.exact_characterization' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.of_six_offsets' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.of_five_forms' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.minimum_diameter' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.minimum_positive_positions' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.diameter_sixteen_attained' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_oeis_a023189_R1_H2_R1.equality_cases' depends on axioms: [propext, Classical.choice, Quot.sound]
