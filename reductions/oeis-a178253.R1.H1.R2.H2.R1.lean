@@ -1,6 +1,8 @@
 import OMAReductions.R_oeis_a178253_R1_H1_R2
 import Mathlib.Tactic.Ring
 import Mathlib.Data.Nat.Dist
+import Mathlib.Algebra.Polynomial.Eval.Degree
+import Mathlib.Tactic.Linarith
 /-!
 # Four-bit odious powers in separated binary coordinates
 
@@ -14,8 +16,10 @@ has coefficients below 2^42 and odd total binary weight.
 The two remaining hypotheses separate the distance-three planes from the
 outer range of distance at least five. On the distance-three planes the
 twenty-second power has odd weight 8575 unless a nonzero pair i,j≤22
-has 42≤|ia-jb|≤97. Both remaining hypotheses exclude the three solved
-bands of almost equally spaced binary positions. The disjoint-block
+has 42≤|ia-jb|≤97. The distance-three hypothesis is finite: along each exceptional lattice line,
+polynomial coefficients eventually occupy disjoint binary blocks. Its witness
+can therefore be transferred from a bounded sample. The outer hypothesis excludes
+the three solved bands of almost equally spaced binary positions. The disjoint-block
 lemmas follow the merged parent proof.
 -/
 namespace OMA.R_oeis_a178253_R1_H1_R2_H2_R1
@@ -172,9 +176,7 @@ theorem sum_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=403 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -199,9 +201,7 @@ theorem sum_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=183 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -231,9 +231,7 @@ theorem sum_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=315 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -251,9 +249,7 @@ theorem sum_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=9 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -283,9 +279,7 @@ theorem sum_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=315 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -310,9 +304,7 @@ theorem sum_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=183 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -342,9 +334,7 @@ theorem sum_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤2
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=403 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -366,9 +356,7 @@ theorem twice_neg5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=139 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -390,9 +378,7 @@ theorem twice_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=133 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -413,9 +399,7 @@ theorem twice_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=53 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -434,9 +418,7 @@ theorem twice_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=33 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -454,9 +436,7 @@ theorem twice_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=9 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -481,9 +461,7 @@ theorem twice_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=169 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -505,9 +483,7 @@ theorem twice_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=93 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -529,9 +505,7 @@ theorem twice_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=109 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -556,9 +530,7 @@ theorem twice_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=223 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -583,9 +555,7 @@ theorem twice_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=253 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -612,9 +582,7 @@ theorem twice_pos5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=363 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -639,9 +607,7 @@ theorem twice_pos6 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'�
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=287 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -663,9 +629,7 @@ theorem progression_neg5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=139 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -687,9 +651,7 @@ theorem progression_neg4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=133 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -710,9 +672,7 @@ theorem progression_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=53 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -731,9 +691,7 @@ theorem progression_neg2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=33 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -751,9 +709,7 @@ theorem progression_neg1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=9 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -778,9 +734,7 @@ theorem progression_pos0 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=169 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -802,9 +756,7 @@ theorem progression_pos1 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=93 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -826,9 +778,7 @@ theorem progression_pos2 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=109 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -853,9 +803,7 @@ theorem progression_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=223 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -880,9 +828,7 @@ theorem progression_pos4 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=253 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -909,9 +855,7 @@ theorem progression_pos5 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=363 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 set_option maxRecDepth 16000 in
@@ -936,9 +880,7 @@ theorem progression_pos6 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i
     ring
   · decide
   · decide
-  · have checked : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=287 := by decide
-    rw [checked]
-    decide
+  · decide
 
 
 theorem sum_planes {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'≤24 → (i≠i' ∨ j≠j') →
@@ -1011,7 +953,7 @@ theorem on_any_plane {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, i+j≤24 → i'+j'
   · exact third_band lo h
 
 /-- A finite coefficient certificate for an arbitrary polynomial in the two separated positions. -/
-theorem accept_square {a b z t m width limit total : ℕ} (wpos : 0<width)
+theorem accept_square {a b z t m width limit : ℕ} (wpos : 0<width)
     (lo : ∀ i j i' j' : ℕ, (i≤limit ∧ j≤limit) → (i'≤limit ∧ j'≤limit) → (i ≠ i' ∨ j ≠ j') →
       j*b+i*a+width ≤ j'*b+i'*a ∨ j'*b+i'*a+width ≤ j*b+i*a)
     (P : ℕ→ℕ→ℕ) (L : List ((ℕ×ℕ)×ℕ))
@@ -1019,8 +961,8 @@ theorem accept_square {a b z t m width limit total : ℕ} (wpos : 0<width)
     (expansion : ∀ x y : ℕ, P x y ^ m = (L.map (fun p => p.2*x^p.1.1*y^p.1.2)).sum)
     (box : L.all (fun p => decide ((p.1.1≤limit ∧ p.1.2≤limit) ∧ p.2<2^width)) = true)
     (distinct : (L.map Prod.fst).Nodup)
-    (weight : (L.map (fun p => (Nat.digits 2 p.2).sum)).sum=total) :
-    (Nat.digits 2 (z^m)).sum=total := by
+    (weight : Odd (L.map (fun p => (Nat.digits 2 p.2).sum)).sum) :
+    Odd (Nat.digits 2 (z^m)).sum := by
   let basis (p : (ℕ×ℕ)×ℕ) := (p.1.2*b+p.1.1*a,p.2)
   let xs := L.map basis
   have bounds (p) (hp:p∈L) := of_decide_eq_true (List.all_eq_true.mp box p hp)
@@ -1087,7 +1029,7 @@ set_option maxRecDepth 16000 in
 set_option maxHeartbeats 64000000 in
 theorem wide_neg3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, (i≤22 ∧ j≤22) → (i'≤22 ∧ j'≤22) → (i≠i' ∨ j≠j') →
         j*b+i*a+98≤j'*b+i'*a ∨ j'*b+i'*a+98≤j*b+i*a) (link : 0*a+0*b+3+c=1*a+1*b+0) :
-    (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum=8575 := by
+    Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),73786976294838206464),((0,1),1623313478486440542208),((0,2),17044791524107625693184),((0,3),113631943494050837954560),((0,4),539751731596741480284160),((0,5),1943106233748269329022976),
     ((0,6),5505467662286763098898432),((0,7),12583926085226887083196416),((0,8),23594861409800413280993280),((0,9),36703117748578420659322880),((0,10),47714053073151946857119744),((0,11),52051694261620305662312448),
     ((0,12),47714053073151946857119744),((0,13),36703117748578420659322880),((0,14),23594861409800413280993280),((0,15),12583926085226887083196416),((0,16),5505467662286763098898432),((0,17),1943106233748269329022976),
@@ -1192,7 +1134,7 @@ set_option maxRecDepth 16000 in
 set_option maxHeartbeats 64000000 in
 theorem wide_pos3 {a b c : ℕ} (lo : ∀ i j i' j' : ℕ, (i≤22 ∧ j≤22) → (i'≤22 ∧ j'≤22) → (i≠i' ∨ j≠j') →
         j*b+i*a+98≤j'*b+i'*a ∨ j'*b+i'*a+98≤j*b+i*a) (link : 0*a+0*b+0+c=1*a+1*b+3) :
-    (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum=8575 := by
+    Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum := by
   let L : List ((ℕ×ℕ)×ℕ) := [((0,0),1),((0,1),22),((0,2),231),((0,3),1540),((0,4),7315),((0,5),26334),
     ((0,6),74613),((0,7),170544),((0,8),319770),((0,9),497420),((0,10),646646),((0,11),705432),
     ((0,12),646646),((0,13),497420),((0,14),319770),((0,15),170544),((0,16),74613),((0,17),26334),
@@ -1300,7 +1242,7 @@ theorem three_outside_lines {a b c : ℕ}
     (three : c+3=a+b ∨ a+b+3=c)
     (regular : ¬(∃ i j : ℕ, i≤22 ∧ j≤22 ∧ (i≠0 ∨ j≠0) ∧
       42≤Nat.dist (i*a) (j*b) ∧ Nat.dist (i*a) (j*b)<98)) :
-    (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum=8575 := by
+    Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^22)).sum := by
   have line (i j : ℕ) (iu : i≤22) (ju : j≤22) (ne : i≠0 ∨ j≠0) :
       98≤Nat.dist (i*a) (j*b) := by
     have low := lo i 0 0 j (by omega) (by omega) (by omega)
@@ -1313,20 +1255,152 @@ theorem three_outside_lines {a b c : ℕ}
   · exact wide_neg3 grid (by omega)
   · exact wide_pos3 grid (by omega)
 
-/-- The only unresolved central offset has magnitude three. -/
+open Polynomial
+
+private theorem pack_weight (n : ℕ) (cs : List ℕ) (h : ∀ c ∈ cs, c < 2^n) :
+    (Nat.digits 2 (Nat.ofDigits (2^n) cs)).sum =
+      (cs.map fun c => (Nat.digits 2 c).sum).sum := by
+  induction cs with
+  | nil => simp [Nat.ofDigits]
+  | cons c cs ih =>
+    rw [Nat.ofDigits_cons, wt_pack_pair _ _ _ (h c (by simp)), ih (fun v hv => h v (by simp [hv]))]
+    rfl
+
+private theorem pack_range (q : ℕ) (f : ℕ → ℕ) (k : ℕ) :
+    Nat.ofDigits q ((List.range k).map f) = ∑ i ∈ Finset.range k, f i * q^i := by
+  induction k generalizing f with
+  | zero => simp [Nat.ofDigits]
+  | succ k ih =>
+    rw [List.range_succ_eq_map, List.map_cons, List.map_map, Nat.ofDigits_cons, ih,
+      Finset.sum_range_succ', Finset.mul_sum]
+    simp only [Function.comp_apply, pow_zero, mul_one, pow_succ]
+    rw [add_comm]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro i hi
+    ring
+
+/-- Above the total coefficient mass, changing binary block spacing preserves weight. -/
+theorem polynomial_stability (P : Polynomial ℕ) (n t : ℕ)
+    (hn : P.eval 1 < 2^n) (ht : P.eval 1 < 2^t) :
+    (Nat.digits 2 (P.eval (2^n))).sum = (Nat.digits 2 (P.eval (2^t))).sum := by
+  let k := P.natDegree+1
+  let cs := (List.range k).map P.coeff
+  have he (q : ℕ) : Nat.ofDigits q cs = P.eval q := by
+    rw [Polynomial.eval_eq_sum_range, pack_range]
+  have bound (c : ℕ) (hc : c ∈ cs) : c ≤ P.eval 1 := by
+    obtain ⟨i, hi, rfl⟩ := List.mem_map.mp hc
+    rw [Polynomial.eval_eq_sum_range]
+    simp only [one_pow, mul_one]
+    exact Finset.single_le_sum_of_canonicallyOrdered (f:=P.coeff)
+      (Finset.mem_range.mpr <| List.mem_range.mp hi)
+  rw [← he, ← he, pack_weight _ _ (fun c hc => lt_of_le_of_lt (bound c hc) hn),
+    pack_weight _ _ (fun c hc => lt_of_le_of_lt (bound c hc) ht)]
+
+theorem eval_sheet (a b c i j n : ℕ) :
+    ((1 + Polynomial.C (2^a)*X^j + Polynomial.C (2^b)*X^i + Polynomial.C (2^c)*X^(i+j) : Polynomial ℕ)).eval (2^n) =
+      1+2^(a+j*n)+2^(b+i*n)+2^(c+(i+j)*n) := by
+  simp only [ eval_add, eval_one, eval_mul, eval_C, eval_pow, eval_X, pow_add, pow_mul']
+
+theorem stable_powers (a b c i j n t L m : ℕ)
+    (hs : ((1 + Polynomial.C (2^a)*X^j + Polynomial.C (2^b)*X^i + Polynomial.C (2^c)*X^(i+j) : Polynomial ℕ)).eval 1 < 2^L) (hm : 0<m)
+    (hn : m*L ≤ n) (ht : m*L ≤ t) :
+    (Nat.digits 2 ((1+2^(a+j*n)+2^(b+i*n)+2^(c+(i+j)*n))^m)).sum =
+    (Nat.digits 2 ((1+2^(a+j*t)+2^(b+i*t)+2^(c+(i+j)*t))^m)).sum := by
+  let P := (1 + Polynomial.C (2^a)*X^j + Polynomial.C (2^b)*X^i + Polynomial.C (2^c)*X^(i+j) : Polynomial ℕ)
+  have hlt : (P^m).eval 1 < 2^(m*L) := by
+    rw [eval_pow,Nat.mul_comm m L,pow_mul]
+    exact Nat.pow_lt_pow_left hs (by omega)
+  have h := polynomial_stability (P^m) n t
+    (lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) hn))
+    (lt_of_lt_of_le hlt (Nat.pow_le_pow_right (by decide) ht))
+  simpa only [P,eval_pow,eval_sheet] using h
+
+
+
+theorem ray_origin (a b i j : ℕ) (ha : 4≤a) (hb : 4≤b)
+    (hi : 0<i) (hi' : i≤22) (hj : j≤22)
+    (hab : i*a≤j*b+97) (hba : j*b≤i*a+97) :
+    ∃ A B n : ℕ, 4≤A ∧ A≤700 ∧ 4≤B ∧ B≤700 ∧ a=A+j*n ∧ b=B+i*n := by
+  by_cases cut : j+4≤a ∧ i+4≤b
+  · have ea : a=a-j+j := by omega
+    have eb : b=b-i+i := by omega
+    have h₁ : i*(a-j)+i*j=i*a := by rw [←Nat.mul_add,←ea]
+    have h₂ : j*(b-i)+i*j=j*b := by rw [Nat.mul_comm i j,←Nat.mul_add,←eb]
+    obtain ⟨A,B,n,hA,uA,hB,uB,wa,wb⟩ := ray_origin (a-j) (b-i) i j
+      (by omega) (by omega) hi hi' hj (by omega) (by omega)
+    refine ⟨A,B,n+1,hA,uA,hB,uB,?_,?_⟩ <;> simp only [Nat.mul_succ] <;> omega
+  · refine ⟨a,b,0,ha,?_,hb,?_,by simp,by simp⟩
+    · by_cases h : a<j+4
+      · omega
+      · have h' : b≤25 := by omega
+        have m := Nat.mul_le_mul hj h'
+        have u := Nat.le_mul_of_pos_left a hi
+        omega
+    · by_cases h : b<i+4
+      · omega
+      · have h' : a≤25 := by omega
+        have m := Nat.mul_le_mul hi' h'
+        have u := Nat.le_mul_of_pos_left b (show 0<j by omega)
+        omega
+termination_by a+b
+decreasing_by omega
+
 def H1 : Prop :=
-  ∀ a b c : ℕ, 0 < a → a < b → b < c → (a,b,c) ≠ (1,2,3) →
-    (∀ i j i' j' : ℕ, i+j ≤ 24 → i'+j' ≤ 24 →
-      (i ≠ i' ∨ j ≠ j') → j*b+i*a+42 ≤ j'*b+i'*a ∨ j'*b+i'*a+42 ≤ j*b+i*a) →
-    (∃ i j k i' j' k' : ℕ, i+j+k ≤ 24 ∧ i'+j'+k' ≤ 24 ∧ k ≠ k' ∧
-      ((k*c+j*b+i*a : ℕ) : ℤ) - ((k'*c+j'*b+i'*a : ℕ) : ℤ) < 42 ∧
-      -42 < ((k*c+j*b+i*a : ℕ) : ℤ) - ((k'*c+j'*b+i'*a : ℕ) : ℤ)) →
-    (c+3=a+b ∨ a+b+3=c) →
-    (∃ i j : ℕ, i≤22 ∧ j≤22 ∧ (i≠0 ∨ j≠0) ∧
-      42≤Nat.dist (i*a) (j*b) ∧ Nat.dist (i*a) (j*b)<98) →
-    (c+5<2*a ∨ 2*a+6<c) → (c+5<2*b ∨ 2*b+6<c) →
-    (a+c+5<2*b ∨ 2*b+6<a+c) →
-    ∃ m : ℕ, 0 < m ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum
+  ∀ a b c : ℕ, 0<a → a<b → b<c → b≤2200700 → (c+3=a+b ∨ a+b+3=c) →
+    ∃ m : ℕ, 0<m ∧ m≤64 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum
+
+theorem compress_near (small : H1) (a b c i j : ℕ)
+    (ha : 4≤a) (hab : a<b) (hbc : b<c) (off : c+3=a+b ∨ a+b+3=c)
+    (hi : i≤22) (hj : j≤22) (nz : i≠0 ∨ j≠0)
+    (near₁ : i*a≤j*b+97) (near₂ : j*b≤i*a+97) :
+    ∃ m : ℕ, 0<m ∧ m≤64 ∧ Odd (Nat.digits 2 ((1+2^a+2^b+2^c)^m)).sum := by
+  by_cases hsmall : b≤2200700
+  · exact small a b c (by omega) hab hbc hsmall off
+  have ipos : 0<i := by
+    by_contra! q
+    have e : i=0 := by omega
+    have jpos : 0<j := by omega
+    have u := Nat.le_mul_of_pos_left b jpos
+    simp only [e,Nat.zero_mul,Nat.zero_add] at near₂
+    omega
+  obtain ⟨A,B,n,hA,uA,hB,uB,wa,wb⟩ := ray_origin a b i j ha (by omega) ipos hi hj near₁ near₂
+  have hn : 100000<n := by
+    by_contra! hn
+    have h := Nat.mul_le_mul hi hn
+    omega
+  let a' := A+j*100000
+  let b' := B+i*100000
+  have order : j≤i := by
+    by_contra! h
+    have h' := Nat.mul_le_mul_right n (show i+1≤j by omega)
+    rw [Nat.add_mul, Nat.one_mul] at h'
+    omega
+  have hab' : a'<b' := by
+    dsimp [a',b']
+    rcases eq_or_lt_of_le order with h|h
+    · subst j; omega
+    · omega
+  let C := if c+3=a+b then A+B-3 else A+B+3
+  have hc₀ : C+3=A+B ∨ A+B+3=C := by unfold C; split <;> omega
+  have wC : c=C+(i+j)*n := by
+    dsimp [C]; rw [Nat.add_mul]; split <;> omega
+  let c' := C+(i+j)*100000
+  have off' : c'+3=a'+b' ∨ a'+b'+3=c' := by
+    simp only [a',b',c',Nat.add_mul]; omega
+  obtain ⟨m,hm,um,hwt⟩ := small a' b' c' (by dsimp [a'];omega) hab'
+    (by dsimp [a',b',c'] at *;omega) (by dsimp [b'];omega) off'
+  refine ⟨m,hm,um,?_⟩
+  have hC : C≤1403 := by omega
+  have bound : ((1 + Polynomial.C (2^A)*X^j + Polynomial.C (2^B)*X^i + Polynomial.C (2^C)*X^(i+j) : Polynomial ℕ)).eval 1 < 2^1500 := by
+    simp only [eval_add,eval_one,eval_mul,eval_C,eval_pow,eval_X,one_pow,mul_one]
+    have e₁ := Nat.pow_le_pow_right (n:=2) (by decide) uA
+    have e₂ := Nat.pow_le_pow_right (n:=2) (by decide) uB
+    have e₃ := Nat.pow_le_pow_right (n:=2) (by decide) hC
+    omega
+  rw [wa,wb,wC,stable_powers A B C i j n 100000 1500 m bound hm (by omega) (by omega)]
+  exact hwt
+
 
 /-- The fourth position is at least five from the sum of the lower two. -/
 def H2 : Prop :=
@@ -1352,10 +1426,13 @@ theorem main : H1 → H2 → OMA.R_oeis_a178253_R1_H1_R2.H2 := by
   by_cases three : c+3=a+b ∨ a+b+3=c
   · by_cases bad : ∃ i j : ℕ, i≤22 ∧ j≤22 ∧ (i≠0 ∨ j≠0) ∧
       42≤Nat.dist (i*a) (j*b) ∧ Nat.dist (i*a) (j*b)<98
-    · exact near a b c ha hb hc ne lo collision three bad da db dc
-    · refine ⟨22,by decide,?_⟩
-      rw [three_outside_lines lo three bad]
-      decide
+    · obtain ⟨i,j,hi,hj,nz,_,hd⟩ := bad
+      have hA := lo 1 0 0 0 (by decide) (by decide) (by decide)
+      simp at hA
+      obtain ⟨m,hm,_,hw⟩ := compress_near near a b c i j (by omega) hb hc three hi hj nz
+        (by unfold Nat.dist at hd; omega) (by unfold Nat.dist at hd; omega)
+      exact ⟨m,hm,hw⟩
+    · exact ⟨22,by decide,three_outside_lines lo three bad⟩
   · exact far a b c ha hb hc ne lo collision (by omega) da db dc
 
 end OMA.R_oeis_a178253_R1_H1_R2_H2_R1
