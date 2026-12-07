@@ -1,0 +1,3 @@
+'OMA.MersenneWitness.pattern_count' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.MersenneWitness.moduli_coprime' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.MersenneWitness.mersenne_reciprocity' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -1,0 +1,35 @@
+# A short coordinate for every radicand with an odd square factor
+
+For a positive integer $n$ represented by three integral squares, let $m(n)$ be the smallest absolute coordinate over all representations. In inequalities we take $m(n)=0$ if $n$ is unrepresentable, as in the project's Lean statement after applying `Int.toNat`.
+
+**Theorem.** For every odd prime $p$ and every $d\ge0$,
+$$6m(p^2d)^2\le p^2d.$$
+Thus every violation of the inequality is a power of four times a squarefree integer. In the Left to Solve problem the only possible new violations after removing factors of four are squarefree integers above 753 in the remaining residue classes. The original question about record values remains open. [Three-square problem](https://oeis.org/A375204) · [Question about the smallest coordinate](https://math.stackexchange.com/questions/4985056/large-smallest-square-in-a-sum-of-three-squares)
+
+## A quartic test for the large primes
+
+Identify the unit sphere with the pure unit quaternions. For an odd prime $p$ take one representative of each left Hurwitz-unit orbit of quaternions of norm $p$. There are $p+1$ representatives. On functions invariant under those units define $T_pf(v)=\sum_\gamma f(\gamma v\bar\gamma/p)$. Its constant eigenvalue is $p+1$. On the invariant spherical harmonics of each positive degree every eigenvalue is at most $2\sqrt p$ in absolute value. This is the unnormalized operator. The normalization follows from Eichler's correspondence for the Hurwitz order and Deligne's theorem for holomorphic eigenforms. [Normalization and integrality](Normalization.md) · [Sanchez Garza, §§1 and 2.1](https://arxiv.org/html/2509.24874v2#S2.SS1) · [Deligne, Theorem 8.2](https://www.numdam.org/item/PMIHES_1974__43__273_0/)
+
+The harmonic quartic $H(x)=\sum x_i^4-\frac35(\sum x_i^2)^2$ spans its invariant harmonic space. Indeed the unit action contains all sign changes of two coordinates and the cyclic coordinate permutation. These symmetries allow just the span of $\sum x_i^4$ and $\sum_{i<j}x_i^2x_j^2$ in degree four. The Laplacian has one-dimensional kernel there. The displayed quartic is harmonic, and all the Hurwitz units act by signed permutations. Since $T_p$ preserves harmonic degree and invariance, $T_pH=\lambda_pH$ with $|\lambda_p|\le2\sqrt p$.
+
+Suppose all squared coordinates of a unit vector are at least $1/6$. Write them as $1/6+e_i$ with $e_i\ge0$ and $\sum e_i=1/2$. Then $\sum e_i^2\le1/4$. Together with Cauchy–Schwarz this gives
+$$\tfrac13\le\sum x_i^4\le\tfrac12,\qquad -\tfrac4{15}\le H(x)\le-\tfrac1{10}.$$
+If both a starting direction and every one of its $p+1$ neighbors have this property, then
+$$(p+1)/10\le |T_pH(x)|=|\lambda_p H(x)|\le8\sqrt p/15.$$
+For $p\ge29$ we have $p+1>(16/3)\sqrt p$, a contradiction. Hence the starting vector or one of its neighbors has a squared coordinate at most $1/6$.
+
+If $d>0$ is represented by $x\in\mathbb Z^3$, apply the result to $v=x/\sqrt d$. The starting vector gives the integral representation $px$. Each neighbor gives $\gamma x\bar\gamma$, a pure Hurwitz quaternion of norm $p^2d$. Its real coordinate zero forces all its coordinates to be integral. This proves the result for all represented $d$. If $p^2d$ is represented, dividing a representation by $p$ represents $d$ rationally, and the classical Aubry descent supplies an integral representation of $d$. The zero and unrepresentable cases follow. [Lean descent](Aubry.lean) · [Integral quaternion action in Lean](IntegralRotation.lean) · [Aubry–Davenport–Cassels, via Clark](https://arxiv.org/abs/1208.0974)
+
+## Explicit small primes
+
+For each of the 17 odd primes through 61, an integer matrix $M$ with $M^tM=p^2 I$ gives an elementary proof. If $p^2d$ were bad with least coordinate $m$, sort a representation of $d$ as $0\le x\le y\le z$. The scaled triple $(px,py,pz)$ shows that $m\le px\le py\le pz<2m$. The table gives a matrix for which the first coordinate of $M(x,y,z)$ lies strictly between $-m$ and $m$, contradicting minimality. At $p=3$ its first row is $(-2,-1,2)$, for example. Each matrix, its norm identity, both inequalities, and the representability descent are verified in a standalone Lean file. The ranges $3\le p\le61$ and $p\ge29$ cover every odd prime. [Complete small-prime proof](SmallOddSquares.lean)
+
+The geometry and its implication for the actual integer sequence are also checked in Lean for every $p\ge29$, with the precise neighbor count, moment identity and eigenvalue bound exposed as hypotheses. The cited spectral theorem supplies that input in the written proof. To build this companion in the project's environment, compile `Aubry.lean` and `QuarticGap.lean` before `QuarticAverage.lean`. [Quartic inequalities](QuarticGap.lean) · [Moment implication and integer consequence](QuarticAverage.lean)
+
+## The squarefree cases still open
+
+The submitted reduction proves that only the following three statements suffice for the primitive bound above 753. The first concerns squarefree $n>753$ with $n\bmod15\in\{3,7,12,13\}$, $n\bmod7\in\{0,1,2,4\}$, $n\not\equiv7\pmod8$, and $n$ a square modulo 23, including zero. The second asks for the bound at $142p^2$ and $427p^2$ for primes $p>199$. The third asks for the exact modulo-23 nonresidue exceptions. The theorem above settles the second in writing. A separate single-file Lean proof settles the third. In the squarefree range, this leaves just the first statement. [Submitted reduction](reductions/oeis-a375204.R2.H1.R1.lean) · [Exact modulo-23 proof](proofs/oeis-a375204.R2.H1.R1.H3.lean)
+
+There is also a purely algebraic strengthening of the residue results. All positive square multiples of nonresidues modulo 7 or 23 satisfy the corresponding classification, even when the multiplier contains that prime. Together with the earlier modulo-3 and modulo-5 classes these give a sufficient family of natural density $949/1024$ for the bound after omitting the dyadic exceptional sequences. For $p=7,23$ the square closure is the set with even $p$-valuation and nonresidue unit, of density $p/(2(p+1))$ by the geometric series. Coprimality and the Chinese remainder theorem give the complement density $(1/4)(9/16)(25/48)=75/1024$; the valuation tails have vanishing density. To build `Saturation.lean` using the standard project parent-module layout, compile the linked single-file modulo-23 proof as module `OfficialChild`, then `Exceptions.lean` and `Saturation.lean`. [Square-multiple classification](Saturation.lean) · [Modulo-seven exceptions](Exceptions.lean) · [Earlier modulo-three and modulo-five classes](SevenClasses.md)
+
+For a quantitative estimate, a smooth equatorial band gives a representation with a coordinate of magnitude at most a constant times $p^{2/3}\sqrt d$, with an absolute constant independent of the starting representation. A primitive input can be given a primitive output. This uses the same strip method as earlier work on odd square levels. [Shrinking equatorial bands](Strips.md) · [Burrin and Gröbner, §5.2](https://arxiv.org/html/2502.17678v2#S5.SS2)

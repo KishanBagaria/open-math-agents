@@ -1,0 +1,3 @@
+'OMA.PellRecordClassification.records_with_cofactor_at_most_512' depends on axioms: [propext,
+ Classical.choice,
+ Quot.sound]

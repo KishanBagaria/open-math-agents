@@ -1,0 +1,17 @@
+# A small coordinate in every prime-scale Hurwitz orbit
+
+On the unit sphere with probability area measure choose a nonnegative even smooth function $\phi$ supported in $(-1,1)$ with positive integral, and let $F_\delta(u)=\sum_{i=1}^3\phi(u_i/\delta)$ for $0<\delta\le1$. Hurwitz units permute the coordinates up to sign. Each coordinate has the uniform distribution $dt/2$ on $[-1,1]$, so the Haar mean is $c\delta$ for an absolute $c>0$. The $L^2$ norm is $O(\delta^{1/2})$. For a function of one coordinate $t$, the spherical Laplacian is $(1-t^2)\partial_t^2-2t\partial_t$. Thus $\|\Delta F_\delta\|_2=O(\delta^{-3/2})$.
+
+For dyadic $D\ge1$, the block projection $P_D$ onto degrees $D\le j<2D$ has point evaluation norm $O(D)$ by the addition theorem, since $\sum_{j=D}^{2D-1}(2j+1)=3D^2$. The spectral theorem also gives $\|P_DF_\delta\|_2\ll D^{-2}\|\Delta F_\delta\|_2$. For the normalized operator $A_p=T_p/(p+1)$, the nonconstant block operator norm is at most $2\sqrt p/(p+1)$. Summing by dyadic intervals therefore yields, uniformly in $u$,
+
+$$
+|A_p F_\delta(u)-c\delta|\ll p^{-1/2}\sum_D\min(D\delta^{1/2},D^{-1}\delta^{-3/2})\ll(p\delta)^{-1/2}.
+$$
+
+Take $\delta=Cp^{-1/3}$ for an absolute sufficiently large $C$. For all sufficiently large $p$, the normalized sum exceeds $c\delta/2$, and at least a constant multiple of $p\delta$ left-unit cosets have one image coordinate smaller than $\delta$ in absolute value. A finite enlargement of the constant handles small primes. An integer input vector of squared length $d>0$ consequently gives an integral representation of $p^2d$ with a coordinate of magnitude $O(p^{2/3}\sqrt d)$.
+
+If the input vector $v$ is primitive, at most two integral images $\gamma v\bar\gamma$ can be imprimitive. Away from $p$ the transformation is invertible modulo every prime. At $p$, choose the standard splitting $\mathcal O/p\mathcal O\simeq M_2(\mathbb F_p)$ under which conjugation is adjugation. Norm-$p$ elements reduce to rank-one matrices. A left unit orbit determines its kernel line and distinct orbits have distinct lines. Indeed, equal kernels for $\gamma,\eta$ imply $\gamma\bar\eta=0$ modulo $p$, so $\gamma\bar\eta/p$ is an integral unit. The condition $\gamma v\bar\gamma=0$ modulo $p$ exactly says that $v$ stabilizes $\ker\gamma$. The trace-zero matrix $v$ is nonscalar (a scalar trace-zero matrix in odd characteristic is zero; reduction of a primitive pure triple is nonzero). A nonscalar two-by-two matrix has at most two invariant lines. For small odd primes there are at least $p+1-2$ primitive images, sufficient upon increasing the absolute constant.
+
+Burrin and Gröbner’s Theorem 1.12 proves a primitive bound $O_\epsilon(n^{1/3+\epsilon})$ at every odd perfect-square level $n$ using equatorial strips. Their Theorem 1.13 obtains this bound at general admissible levels $n=d\ell^2$ under Lindelöf. Their Section 5.2’s strip argument is rotation-uniform at square levels; the prime-scale estimate above uses a smooth band and gives an absolute endpoint without the $\epsilon$ loss uniformly for every starting direction. [Burrin–Gröbner, §1.2 and §5.2](https://arxiv.org/html/2502.17678v2#S1.SS2)
+
+The spectral input and its normalization are detailed in the operator note. The addition theorem gives the bound for point evaluation on each block with normalized area measure. [Hurwitz operator](Normalization.md) · [Spherical harmonic addition theorem, DLMF 14.30.9](https://dlmf.nist.gov/14.30.E9)
