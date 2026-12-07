@@ -1,0 +1,8 @@
+chords / arbitrary diagonal GF(4)  d3=14848  d4=1392  d5=144
+chords / arbitrary diagonal GF(5)  d3=72725  d4=5000  d5=400
+chords / first two diagonal entries zero GF(7)  d3=16111  d4=660  d5=36
+chords / first two diagonal entries zero GF(7)  d3=16111  d4=660  d5=36
+split forests / three weight choices GF(4)  d3=912  d4=288  d5=348  d6=153  d7=54  d8=3
+split forests / three weight choices GF(5)  d3=912  d4=288  d5=348  d6=153  d7=54  d8=3
+split forests / three weight choices GF(7)  d3=912  d4=288  d5=348  d6=153  d7=54  d8=3
+irreducible quartic / all B GF(2)  d6=240  d8=16
