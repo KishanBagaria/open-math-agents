@@ -480,6 +480,9 @@ def H2 : Prop := ∀ p : ℕ, p.Prime → 2^160 ≤ p →
     Squarefree z.1 ∧ Squarefree z.2 ∧
     ∀ q : ℕ, q.Prime → (16*q)^5 ≤ p^2 → q ∣ z.1 → ¬ q ∣ z.2).card
 
+/-- Construct the required witness from the bounded interval and the lower bound
+for squarefree-coordinate pairs. The medium and large common-prime estimates
+are proved in this file. -/
 theorem main : H1 → H2 → OMA.R_oeis_a359505_R1.H2 := by
   intro finite many p hp lo nonsq
   by_cases h : p < 2^160
