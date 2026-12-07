@@ -22,7 +22,8 @@ This yields the weighted coordinate inequality for arbitrary nonnegative layer
 coefficients. For multiplicative weights, seven present coatoms forced by
 other coordinates also suffice, by swapping the largest-weight forced point
 into a product. The residual cases have exactly two or three missing coatoms,
-or at least four missing coatoms and between one and six forced present coatoms.
+or at least four missing coatoms and either one or two through six forced
+present coatoms.  The one-target regime forms a separate finite-window problem.
 When there are no forced present coatoms, a sufficiently large maximal core is
 pointwise good. Otherwise the active points partition into disjoint atoms.
 Counting one representative per atom reduces each window to the
@@ -2729,7 +2730,7 @@ def H2 : Prop :=
   ∀ (n m : ℕ) (F : Finset (Finset (Fin n))) (x : Fin n → ℝ),
     0 < m →
     (∃ U ∈ F, U.card = m + 5 ∧ (∀ A ∈ F, A ⊆ U) ∧ 4 ≤ (U.filter (fun i => U.erase i ∉ F)).card ∧
-      1 ≤ (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card ∧
+      2 ≤ (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card ∧
       (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card ≤ 6 ∧
       ∀ a ∈ U, ∀ b ∈ U, a ≠ b → (∀ X ∈ F, a ∉ X → b ∉ X) →
         ((U.erase a).filter (fun i => x i ≤ x b)).card +
@@ -2750,8 +2751,19 @@ def H3 : Prop :=
       (∑ A ∈ F.filter (k ∉ ·), ∑ B ∈ A.powersetCard m, ∏ i ∈ B, x i) ≤
         ∑ A ∈ F.filter (k ∈ ·), ∑ B ∈ (A.erase k).powersetCard m, ∏ i ∈ B, x i
 
-theorem main : H1 → H2 → H3 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.H1 := by
-  intro two four three n m F x hm hU closed small hx
+def H4 : Prop :=
+  ∀ (n m : ℕ) (F : Finset (Finset (Fin n))) (x : Fin n → ℝ),
+    0 < m →
+    (∃ U ∈ F, U.card = m + 5 ∧ (∀ A ∈ F, A ⊆ U) ∧ 4 ≤ (U.filter (fun i => U.erase i ∉ F)).card ∧
+      (U.filter (fun b => U.erase b ∈ F ∧ ∃ a ∈ U, a ≠ b ∧ ∀ X ∈ F, a ∉ X → b ∉ X)).card = 1) →
+    (∀ A ∈ F, ∀ B ∈ F, A ∪ B ∈ F) →
+    (∀ A ∈ F, A.Nonempty → 3 ≤ A.card) → (∀ i, 0 ≤ x i) →
+    ∃ k : Fin n,
+      (∑ A ∈ F.filter (k ∉ ·), ∑ B ∈ A.powersetCard m, ∏ i ∈ B, x i) ≤
+        ∑ A ∈ F.filter (k ∈ ·), ∑ B ∈ (A.erase k).powersetCard m, ∏ i ∈ B, x i
+
+theorem main : H1 → H2 → H3 → H4 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.H1 := by
+  intro two four three one n m F x hm hU closed small hx
   obtain ⟨U,top,size,sub,a,aU,miss⟩ := hU
   let holes := U.filter (fun i => U.erase i ∉ F)
   have aH : a ∈ holes := mem_filter.mpr ⟨aU,miss⟩
@@ -2785,8 +2797,13 @@ theorem main : H1 → H2 → H3 → OMA.R_mo_514705_R1_H2_R1_H2_R1_H2_R2.H1 := b
         obtain ⟨i,_,good⟩ := OMA.ZeroSinks.no_forced_coatom U F m size top sub closed fr
           (fun B => ∏j∈B,x j) (fun _ => prod_nonneg (fun i _ => hx i))
         exact (bad i).not_ge good
+      have several : 2≤sinks.card := by
+        by_contra! few
+        obtain ⟨i,good⟩ := one n m F x hm
+          ⟨U,top,size,sub,hfour,show sinks.card=1 by omega⟩ closed small hx
+        exact (bad i).not_ge good
       obtain ⟨i,good⟩ := four n m F x hm
-        ⟨U,top,size,sub,hfour,present,show sinks.card ≤ 6 by omega,ranks⟩ closed small hx
+        ⟨U,top,size,sub,hfour,several,show sinks.card ≤ 6 by omega,ranks⟩ closed small hx
       exact (bad i).not_ge good
   by_cases hthree : holes.card=3
   · exact three n m F x hm ⟨U,top,size,sub,hthree⟩ closed small hx
