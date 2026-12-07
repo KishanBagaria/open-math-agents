@@ -234,17 +234,286 @@ private theorem finite_nine (k : ℕ) (lo : 84≤k) (hi : k≤753) (div4 : ¬4�
   exact witnessed _ _ _ _ h.1 h.2
 
 
+set_option maxRecDepth 6000 in
+set_option maxHeartbeats 3000000 in
+theorem residue_seven (a b c : ZMod 7)
+    (h : a^2+b^2+c^2=3 ∨ a^2+b^2+c^2=5 ∨ a^2+b^2+c^2=6) :
+    (a=b ∧ b=c) ∨
+    6*a-3*b-2*c=0 ∨ 6*a-3*c-2*b=0 ∨ 6*b-3*a-2*c=0 ∨
+    6*b-3*c-2*a=0 ∨ 6*c-3*a-2*b=0 ∨ 6*c-3*b-2*a=0 := by
+  revert h a b c
+  decide
+
+theorem window {n m : ℤ} (hm : 0≤m) (bad : n<6*m^2)
+    (least : ∀ x y z : ℤ, n=x^2+y^2+z^2 → m≤|x|)
+    {a b c : ℤ} (ha : 0≤a) (e : n=a^2+b^2+c^2) : m≤a ∧ a<2*m := by
+  have ma : m≤a := by simpa [abs_of_nonneg ha] using least a b c e
+  have mb : m≤|b| := least b a c (by linarith only [e])
+  have mc : m≤|c| := least c a b (by linarith only [e])
+  refine ⟨ma,?_⟩
+  by_contra! hi
+  have bb := mul_nonneg (show 0≤|b|-m by omega) (show 0≤|b|+m by omega)
+  have cc := mul_nonneg (show 0≤|c|-m by omega) (show 0≤|c|+m by omega)
+  have b2 : m^2≤b^2 := by nlinarith only [bb,sq_abs b]
+  have c2 : m^2≤c^2 := by nlinarith only [cc,sq_abs c]
+  nlinarith only [b2,c2,e,bad,mul_nonneg (show 0≤a-2*m by omega) (show 0≤a+2*m by omega)]
+
+private theorem block {n m a b c : ℤ}
+    (ma : m≤a ∧ a<2*m) (mb : m≤b ∧ b<2*m) (mc : m≤c ∧ c<2*m)
+    (e : n=a^2+b^2+c^2) (dv : (6*a-3*b-2*c)%7=0)
+    (least : ∀ x y z : ℤ, n=x^2+y^2+z^2 → m≤|x|) : False := by
+  let x := (6*a-3*b-2*c)/7
+  let y := (-2*a-6*b+3*c)/7
+  let z := (3*a+2*b+6*c)/7
+  have hx : 7*x=6*a-3*b-2*c := by dsimp [x];omega
+  have hy : 7*y= -2*a-6*b+3*c := by dsimp [y];omega
+  have hz : 7*z=3*a+2*b+6*c := by dsimp [z];omega
+  have eqn : n=x^2+y^2+z^2 := by
+    nlinarith only [e,congrArg (fun k : ℤ => k^2) hx,congrArg (fun k : ℤ => k^2) hy,congrArg (fun k : ℤ => k^2) hz]
+  have bound := least x y z eqn
+  rw [le_abs] at bound
+  rcases bound with pos|neg <;> omega
+
+theorem diagonal_residue {n m : ℤ} (hm : 0≤m) (bad : n<6*m^2)
+    (least : ∀ x y z : ℤ, n=x^2+y^2+z^2 → m≤|x|)
+    (res : n%7=3 ∨ n%7=5 ∨ n%7=6)
+    {a b c : ℤ} (ha : 0≤a) (hb : 0≤b) (hc : 0≤c)
+    (e : n=a^2+b^2+c^2) : a%7=b%7 ∧ b%7=c%7 := by
+  have ma := window hm bad least ha e
+  have mb := window hm bad least hb (by linarith only [e] : n=b^2+a^2+c^2)
+  have mc := window hm bad least hc (by linarith only [e] : n=c^2+a^2+b^2)
+  have red (r : ℤ) (hr : 0≤r) (hu : r<7) (rem : n%7=r) :
+      (a:ZMod 7)^2+(b:ZMod 7)^2+(c:ZMod 7)^2=(r:ZMod 7) := by
+    have eq : (n:ZMod 7)=(r:ZMod 7) :=
+      (ZMod.intCast_eq_intCast_iff _ _ _).mpr (by change n%7=r%7;rw [rem,Int.emod_eq_of_lt hr hu])
+    rw [e] at eq
+    simpa using eq
+  have local_res : (a:ZMod 7)^2+(b:ZMod 7)^2+(c:ZMod 7)^2=3 ∨
+      (a:ZMod 7)^2+(b:ZMod 7)^2+(c:ZMod 7)^2=5 ∨ (a:ZMod 7)^2+(b:ZMod 7)^2+(c:ZMod 7)^2=6 := by
+    rcases res with h|h|h
+    · exact Or.inl (by simpa using red 3 (by decide) (by decide) h)
+    · exact Or.inr (Or.inl (by simpa using red 5 (by decide) (by decide) h))
+    · exact Or.inr (Or.inr (by simpa using red 6 (by decide) (by decide) h))
+  have lift (v w u : ℤ) (h : 6*(v:ZMod 7)-3*(w:ZMod 7)-2*(u:ZMod 7)=0) :
+      (6*v-3*w-2*u)%7=0 := by
+    have eq : ((6*v-3*w-2*u:ℤ):ZMod 7)=((0:ℤ):ZMod 7) := by simpa using h
+    exact (ZMod.intCast_eq_intCast_iff _ _ _).mp eq
+  rcases residue_seven _ _ _ local_res with ⟨x,y⟩|t|t|t|t|t|t
+  · exact ⟨(ZMod.intCast_eq_intCast_iff _ _ _).mp x,(ZMod.intCast_eq_intCast_iff _ _ _).mp y⟩
+  · exact (block ma mb mc e (lift _ _ _ t) least).elim
+  · exact (block ma mc mb (by linarith only [e]) (lift _ _ _ t) least).elim
+  · exact (block mb ma mc (by linarith only [e]) (lift _ _ _ t) least).elim
+  · exact (block mb mc ma (by linarith only [e]) (lift _ _ _ t) least).elim
+  · exact (block mc ma mb (by linarith only [e]) (lift _ _ _ t) least).elim
+  · exact (block mc mb ma (by linarith only [e]) (lift _ _ _ t) least).elim
+
+private theorem turn_pos {n m a b c : ℤ} (e : n=a^2+b^2+c^2)
+    (ma : m≤a ∧ a<2*m) (mb : m≤b ∧ b<2*m) (mc : m≤c ∧ c<2*m)
+    (ab : a%7=b%7) (bc : b%7=c%7) :
+    ∃ u v w : ℤ, 7*u=6*a+3*b-2*c ∧ 7*v= -2*a+6*b+3*c ∧ 7*w=3*a-2*b+6*c ∧
+      0≤u ∧ 0≤v ∧ 0≤w ∧ n=u^2+v^2+w^2 := by
+  let u := (6*a+3*b-2*c)/7
+  let v := (-2*a+6*b+3*c)/7
+  let w := (3*a-2*b+6*c)/7
+  have hu : 7*u=6*a+3*b-2*c := by dsimp [u];omega
+  have hv : 7*v= -2*a+6*b+3*c := by dsimp [v];omega
+  have hw : 7*w=3*a-2*b+6*c := by dsimp [w];omega
+  refine ⟨u,v,w,hu,hv,hw,by omega,by omega,by omega,?_⟩
+  nlinarith only [e,congrArg (fun k : ℤ => k^2) hu,
+    congrArg (fun k : ℤ => k^2) hv,congrArg (fun k : ℤ => k^2) hw]
+
+theorem all_differences {n m : ℤ} (hm : 0≤m) (bad : n<6*m^2)
+    (least : ∀ x y z : ℤ, n=x^2+y^2+z^2 → m≤|x|)
+    (res : n%7=3 ∨ n%7=5 ∨ n%7=6) (j : ℕ) :
+    ∀ a b c : ℤ, 0≤a → 0≤b → 0≤c → n=a^2+b^2+c^2 → (7:ℤ)^j ∣ a-b := by
+  induction j with
+  | zero => simp
+  | succ j ih =>
+    intro a b c ha hb hc e
+    have ma := window hm bad least ha e
+    have mb := window hm bad least hb (by linarith only [e] : n=b^2+a^2+c^2)
+    have mc := window hm bad least hc (by linarith only [e] : n=c^2+a^2+b^2)
+    obtain ⟨ab,bc⟩ := diagonal_residue hm bad least res ha hb hc e
+    obtain ⟨u,v,w,eu,ev,ew,up,vp,wp,en⟩ := turn_pos e ma mb mc ab bc
+    obtain ⟨U,V,W,eU,eV,eW,Up,Vp,Wp,eN⟩ :=
+      turn_pos (by linarith only [e] : n=a^2+c^2+b^2) ma mc mb (ab.trans bc) bc.symm
+    obtain ⟨A,hA⟩ := ih u v w up vp wp en
+    obtain ⟨B,hB⟩ := ih U W V Up Wp Vp (by linarith only [eN])
+    obtain ⟨C,hC⟩ := ih a b c ha hb hc e
+    have eqn : 7*((u-v)+(U-W))=11*(a-b) := by omega
+    rw [hA,hB,hC] at eqn
+    have mult : (7:ℤ)^j*(7*(A+B)-11*C)=0 := by nlinarith only [eqn]
+    have h : 7*(A+B)-11*C=0 := (mul_eq_zero.mp mult).resolve_left (pow_ne_zero _ (by decide))
+    refine ⟨C/7,?_⟩
+    have d : C=7*(C/7) := by omega
+    calc a-b = (7:ℤ)^j*C := hC
+         _ = 7^(j+1)*(C/7) := by rw [pow_succ,mul_assoc,←d]
+
+theorem diagonal {n m : ℤ} (hm : 0≤m) (bad : n<6*m^2)
+    (least : ∀ x y z : ℤ, n=x^2+y^2+z^2 → m≤|x|)
+    (res : n%7=3 ∨ n%7=5 ∨ n%7=6)
+    {a b c : ℤ} (ha : 0≤a) (hb : 0≤b) (hc : 0≤c) (e : n=a^2+b^2+c^2) :
+    a=b ∧ b=c := by
+  have same (u v w : ℤ) (hu : 0≤u) (hv : 0≤v) (hw : 0≤w) (eqn : n=u^2+v^2+w^2) : u=v := by
+    by_contra ne
+    let z := (u-v).natAbs
+    have div := all_differences hm bad least res z u v w hu hv hw eqn
+    have dvd : (7:ℕ)^z ∣ z := by
+      simpa [z] using Int.natAbs_dvd_natAbs.mpr div
+    have pos : 0<z := Int.natAbs_pos.mpr (sub_ne_zero.mpr ne)
+    have cap := Nat.le_of_dvd pos dvd
+    exact ((show z<2^z from Nat.lt_two_pow_self).trans_le (Nat.pow_le_pow_left (by decide : 2≤7) z)).not_ge cap
+  exact ⟨same a b c ha hb hc e,same b c a hb hc ha (by linarith only [e])⟩
+
+private theorem norm_with_cross (p : ℕ) (hp : p.Prime) :
+    ∃ a b c d : ℕ, 0<a ∧ 0<c ∧ a^2+b^2+c^2+d^2=p := by
+  obtain ⟨a,b,c,d,h⟩ := Nat.sum_four_squares p
+  have nonsq (n : ℕ) : n^2≠p := by
+    intro eq
+    exact (Nat.prime_iff.mp hp).not_isSquare ⟨n,by simpa only [pow_two] using eq.symm⟩
+  by_cases ab : 0<a ∧ 0<b
+  · exact ⟨a,c,b,d,ab.1,ab.2,by omega⟩
+  by_cases ac : 0<a ∧ 0<c
+  · exact ⟨a,b,c,d,ac.1,ac.2,h⟩
+  by_cases ad : 0<a ∧ 0<d
+  · exact ⟨a,b,d,c,ad.1,ad.2,by omega⟩
+  by_cases bc : 0<b ∧ 0<c
+  · exact ⟨b,a,c,d,bc.1,bc.2,by omega⟩
+  by_cases bd : 0<b ∧ 0<d
+  · exact ⟨b,a,d,c,bd.1,bd.2,by omega⟩
+  by_cases cd : 0<c ∧ 0<d
+  · exact ⟨c,a,d,b,cd.1,cd.2,by omega⟩
+  exfalso
+  rcases Nat.eq_zero_or_pos a with ha|ha
+  · rcases Nat.eq_zero_or_pos b with hb|hb
+    · rcases Nat.eq_zero_or_pos c with hc|hc
+      · exact nonsq d (by simpa [ha,hb,hc] using h)
+      · have hd : d=0 := by omega
+        exact nonsq c (by simpa [ha,hb,hd] using h)
+    · have hc : c=0 := by omega
+      have hd : d=0 := by omega
+      exact nonsq b (by simpa [ha,hc,hd] using h)
+  · have hb : b=0 := by omega
+    have hc : c=0 := by omega
+    have hd : d=0 := by omega
+    exact nonsq a (by simpa [hb,hc,hd] using h)
+
+private theorem rotation (a b c d : ℤ) (e : ℤ) (esq : e^2=1) :
+    3*(a^2+b^2+c^2+d^2)^2 =
+    (a^2+b^2-c^2-d^2+2*(b*c-a*d)+e*(2*(b*d+a*c)))^2+
+    (2*(b*c+a*d)+(a^2-b^2+c^2-d^2)+e*(2*(c*d-a*b)))^2+
+    (2*(b*d-a*c)+2*(c*d+a*b)+e*(a^2-b^2-c^2+d^2))^2 := by
+  have cases : e=1 ∨ e= -1 := by
+    have zero : (e-1)*(e+1)=0 := by nlinarith
+    rcases mul_eq_zero.mp zero with h|h <;> omega
+  rcases cases with rfl|rfl <;> ring
+
+theorem non_diagonal_prime (p : ℕ) (hp : p.Prime) (odd : 2<p) :
+    ∃ x y z : ℤ, 3*(p:ℤ)^2=x^2+y^2+z^2 ∧ x.natAbs ≠ p := by
+  obtain ⟨a,b,c,d,ha,hc,hn⟩ := norm_with_cross p hp
+  have nZ : (a:ℤ)^2+(b:ℤ)^2+(c:ℤ)^2+(d:ℤ)^2=p := by exact_mod_cast hn
+  let v : ℤ := (a:ℤ)^2+(b:ℤ)^2-(c:ℤ)^2-(d:ℤ)^2+2*((b:ℤ)*c-(a:ℤ)*d)
+  let w : ℤ := 2*((b:ℤ)*d+(a:ℤ)*c)
+  have pos : 0<w := by
+    dsimp [w]
+    have ap : (0:ℤ)<a := by exact_mod_cast ha
+    have cp : (0:ℤ)<c := by exact_mod_cast hc
+    nlinarith [Int.mul_nonneg (Int.natCast_nonneg b) (Int.natCast_nonneg d), mul_pos ap cp]
+  have le : w≤p := by dsimp [w];nlinarith [sq_nonneg ((a:ℤ)-c), sq_nonneg ((b:ℤ)-d)]
+  obtain ⟨k,hk⟩ := hp.odd_of_ne_two (by omega)
+  have ko : (p:ℤ)=2*(k:ℤ)+1 := by exact_mod_cast hk
+  have lt : w<p := by dsimp [w] at le ⊢;omega
+  have abs_cases (x : ℤ) (e : x.natAbs=p) : x=p ∨ x= -(p:ℤ) :=
+    Int.natAbs_eq_natAbs_iff.mp (show x.natAbs=(p:ℤ).natAbs from e)
+  have produce (e : ℤ) (esq : e^2=1) (neq : (v+e*w).natAbs≠p) :
+      ∃ x y z : ℤ, 3*(p:ℤ)^2=x^2+y^2+z^2 ∧ x.natAbs≠p := by
+    obtain id := rotation a b c d e esq
+    rw [nZ] at id
+    exact ⟨v+e*w,_,_,id,neq⟩
+  by_cases eq : (v+w).natAbs=p
+  · apply produce (-1) (by decide)
+    intro bad
+    have hp1 := abs_cases _ eq
+    have hm1 := abs_cases _ bad
+    omega
+  · exact produce 1 (by decide) (by simpa using eq)
+
+theorem short_of_prime_rotation
+    (prime_rotation : ∀ p : ℕ, p.Prime → 2<p → ∃ x y z : ℤ, 3*(p:ℤ)^2=x^2+y^2+z^2 ∧ x.natAbs≠p)
+    (n : ℕ) (lo : 3<n) (nod : ¬4∣n) (hr : n%7=3 ∨ n%7=5 ∨ n%7=6) : 6*(a n).toNat^2≤n := by
+  classical
+  unfold a
+  split
+  next h =>
+    let m := Nat.find h
+    change 6*m^2≤n
+    obtain ⟨y,z,e⟩ := Nat.find_spec h
+    have minimal (v w t : ℤ) (eqn : (n:ℤ)=v^2+w^2+t^2) : (m:ℤ)≤|v| := by
+      have ev : (n:ℤ)=(v.natAbs:ℤ)^2+w^2+t^2 := by simpa [Int.natCast_natAbs] using eqn
+      have small : m ≤ v.natAbs := Nat.find_min' h ⟨w,t,ev⟩
+      simpa [Int.natCast_natAbs] using (show (m:ℤ)≤(v.natAbs:ℤ) by exact_mod_cast small)
+    by_contra! neg
+    have bad : (n:ℤ)<6*(m:ℤ)^2 := by exact_mod_cast neg
+    have res : (n:ℤ)%7=3 ∨ (n:ℤ)%7=5 ∨ (n:ℤ)%7=6 := by exact_mod_cast hr
+    have ei : (n:ℤ)=(m:ℤ)^2+|y|^2+|z|^2 := by simpa [m] using e
+    obtain ⟨ay,az⟩ := diagonal (by positivity : 0≤(m:ℤ)) bad minimal res (by positivity) (abs_nonneg y) (abs_nonneg z) ei
+    rw [←az,←ay] at ei
+    have ni : n=3*m^2 := by exact_mod_cast (show (n:ℤ)=3*(m:ℤ)^2 by linarith only [ei])
+    have mlo : 1<m := by by_contra! small;interval_cases m <;> simp_all
+    let p := m.minFac
+    have hp : p.Prime := Nat.minFac_prime (by omega)
+    obtain ⟨k,hk⟩ := Nat.minFac_dvd m
+    change m=p*k at hk
+    have pbig : 2<p := by
+      have := hp.two_le
+      by_contra! small
+      have two : p=2 := by omega
+      apply nod
+      refine ⟨3*k^2,?_⟩
+      rw [ni,hk,two];ring
+    have kp : 0<k := by
+      by_contra! t
+      have kz : k=0 := by omega
+      rw [kz,Nat.mul_zero] at hk
+      omega
+    obtain ⟨u,v,w,eu,une⟩ := prime_rotation p hp pbig
+    have eqn : (n:ℤ)=|(k:ℤ)*u|^2+|(k:ℤ)*v|^2+|(k:ℤ)*w|^2 := by
+      simp only [sq_abs]
+      rw [ni,hk]
+      push_cast
+      nlinarith only [congrArg (fun s : ℤ => (k:ℤ)^2*s) eu]
+    obtain ⟨uv,vw⟩ := diagonal (by positivity : 0≤(m:ℤ)) bad minimal res
+      (abs_nonneg _) (abs_nonneg _) (abs_nonneg _) eqn
+    have ki : (0:ℤ)<k := by exact_mod_cast kp
+    simp only [abs_mul,abs_of_pos ki] at uv vw
+    have uv' : |u|=|v| := mul_left_cancel₀ (ne_of_gt ki) uv
+    have vw' : |v|=|w| := mul_left_cancel₀ (ne_of_gt ki) vw
+    have eu' : 3*(p:ℤ)^2=|u|^2+|v|^2+|w|^2 := by simpa using eu
+    rw [←vw',←uv'] at eu'
+    apply une
+    have val : (u.natAbs:ℤ)=(p:ℤ) := by
+      rw [Int.natCast_natAbs]
+      nlinarith only [eu',abs_nonneg u,(show (0:ℤ)<p by exact_mod_cast (by omega : 0<p))]
+    exact_mod_cast val
+  next _ => simp
+
+theorem seven_short (n : ℕ) (lo : 3<n) (nod : ¬4∣n)
+    (hr : n%7=3 ∨ n%7=5 ∨ n%7=6) : 6*(a n).toNat^2≤n :=
+  short_of_prime_rotation non_diagonal_prime n lo nod hr
+
 /-- Primitive remaining multiples of three, after descent through the square nine. -/
-def H1 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → ¬9∣n → (n%15=3 ∨ n%15=12) → 6*(a n).toNat^2≤n
+def H1 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → ¬9∣n → (n%15=3 ∨ n%15=12) → (n%7≠3 ∧ n%7≠5 ∧ n%7≠6) → 6*(a n).toNat^2≤n
 
 /-- The remaining indices congruent to one modulo three have a nonsquare residue modulo five. -/
-def H2 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → (n%15=7 ∨ n%15=13) → 6*(a n).toNat^2≤n
+def H2 : Prop := ∀ n : ℕ, 753 < n → ¬4∣n → (n%15=7 ∨ n%15=13) → (n%7≠3 ∧ n%7≠5 ∧ n%7≠6) → 6*(a n).toNat^2≤n
 
 theorem main : H1 → H2 → OMA.R_oeis_a375204_R2.H1 := by
   intro base one n
   induction n using Nat.strong_induction_on with
   | h n ih =>
     intro hn h4
+    by_cases r7 : n%7=3 ∨ n%7=5 ∨ n%7=6
+    · exact seven_short n (by omega) h4 r7
     by_cases g : n%3=2 ∨ n%5≠2 ∧ n%5≠3
     · exact congruence_bound n g
     by_cases res : n%15=3 ∨ n%15=12
@@ -253,8 +522,8 @@ theorem main : H1 → H2 → OMA.R_oeis_a375204_R2.H1 := by
         by_cases hk : 753<k
         · exact nine_propagation _ (ih k (by omega) hk (by omega))
         · exact finite_nine k (by omega) (by omega) (by omega) (by omega)
-      · exact base n hn h4 d res
-    · exact one n hn h4 (by omega)
+      · exact base n hn h4 d res (by omega)
+    · exact one n hn h4 (by omega) (by omega)
 
 
 end OMA.R_oeis_a375204_R2_H1_R1
