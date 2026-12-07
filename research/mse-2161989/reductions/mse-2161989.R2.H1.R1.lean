@@ -283,6 +283,54 @@ private theorem solution_mem {s : ℕ} (hs : 0<f s) :
   change s*(f s)^2+1=x*x at hx
   exact ⟨x,by simpa only [pow_two] using hx.symm⟩
 
+private theorem quadratic_margin (z : ℕ) (hz : 32≤z) : 528*z^2≤2^z := by
+  induction z,hz using Nat.le_induction with
+  | base => decide +kernel
+  | succ z hz ih =>
+    rw [pow_succ (2:ℕ) z]
+    have zz : (z+1)^2≤2*z^2 := by nlinarith
+    omega
+
+/-- In every surviving dyadic band, a cofactor bounded by 2^h forces
+the explicit finite search bound 32(4h+32)^2 on the radicand. -/
+theorem cofactor_cutoff {s e m h : ℕ} (hi : s≤32*4^e) (size : m≤2^h)
+    (thin : 2^(2*2^e)<16*(s+1)*m^4) : s≤32*(4*h+32)^2 := by
+  by_contra! big
+  let z := 2^e
+  have identity : (4:ℕ)^e=z^2 := by
+    dsimp [z]
+    rw [←pow_mul, Nat.mul_comm e 2, pow_mul]
+    norm_num
+  rw [identity] at hi
+  have zbig : 4*h+32<z := by
+    by_contra! le
+    have sq := Nat.pow_le_pow_left le 2
+    omega
+  have zm : 16*(s+1)≤2^z := by
+    have margin := quadratic_margin z (by omega)
+    nlinarith
+  have mm : m^4≤2^z := by
+    have m4 := Nat.pow_le_pow_left size 4
+    rw [←pow_mul] at m4
+    exact m4.trans (Nat.pow_le_pow_right (by decide) (by omega))
+  have prod := Nat.mul_le_mul zm mm
+  change 2^(2*z)<_ at thin
+  rw [two_mul,pow_add] at thin
+  omega
+
+/-- The actual parent threshold on f(s) excludes every cofactor up to
+512, irrespective of the prime or its exponent. -/
+theorem large_cofactor {s e b m : ℕ} (hi : s≤32*4^e) (large : 226153980≤b)
+    (cf : b^2≤4*(s+1)*m^4) (thin : 2^(2*2^e)<16*(s+1)*m^4) : 512<m := by
+  by_contra! sm
+  have cutoff := cofactor_cutoff (h:=9) hi sm thin
+  norm_num at cutoff
+  have m4 := Nat.pow_le_pow_left sm 4
+  have cap := Nat.mul_le_mul (Nat.mul_le_mul_left 4 (Nat.add_le_add_right cutoff 1)) m4
+  have bound := cf.trans cap
+  norm_num at bound
+  nlinarith
+
 /-- The remaining even-numerator branch, where the adjacent factors on either
 side of the square root are coprime odd numbers at distance two. -/
 def H1 : Prop := ∀ s e u : ℕ, 61<s → ¬s.Prime → ¬IsSquare s →
@@ -290,7 +338,8 @@ def H1 : Prop := ∀ s e u : ℕ, 61<s → ¬s.Prime → ¬IsSquare s →
     8*4^e<s → s≤32*4^e → 2^(2^e)<2*f s →
     s*(f s)^2=(2*u+1)*(2*u+3) →
     (∀ q k m : ℕ, q.Prime → f s=q^(k+1)*m →
-      1<m ∧ 2^(2*2^e)<16*(s+1)*m^4) →
+      512<m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
+      ∀ h : ℕ, m≤2^h → s≤32*(4*h+32)^2) →
     ∃ n<s, ¬IsSquare n ∧ f s≤f n
 
 /-- The remaining odd-numerator branch, with consecutive factors after
@@ -300,7 +349,8 @@ def H2 : Prop := ∀ s e u : ℕ, 61<s → ¬s.Prime → ¬IsSquare s →
     8*4^e<s → s≤32*4^e → 2^(2^e)<2*f s →
     s*(f s)^2=4*u*(u+1) →
     (∀ q k m : ℕ, q.Prime → f s=q^(k+1)*m →
-      1<m ∧ 2^(2*2^e)<16*(s+1)*m^4) →
+      512<m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
+      ∀ h : ℕ, m≤2^h → s≤32*(4*h+32)^2) →
     ∃ n<s, ¬IsSquare n ∧ f s≤f n
 
 theorem main : H1 → H2 → OMA.R_mse_2161989_R2.H1 := by
@@ -311,15 +361,17 @@ theorem main : H1 → H2 → OMA.R_mse_2161989_R2.H1 := by
   have hard : 2^(2^e) < 2*f s := by omega
   obtain ⟨x,eq⟩ := solution_mem (s:=s) (by omega)
   have cop : ∀ q k m : ℕ, q.Prime → f s=q^(k+1)*m →
-      1<m ∧ 2^(2*2^e)<16*(s+1)*m^4 := by
+      512<m ∧ 2^(2*2^e)<16*(s+1)*m^4 ∧
+      ∀ h : ℕ, m≤2^h → s≤32*(4*h+32)^2 := by
     intro q k m hq factor
     have mp : 0<m := by by_contra! z; simp [show m=0 by omega] at factor; omega
     have low := cofactor_bound hq (d:=s) (k:=k) (by omega) mp (factor ▸ eq)
     rw [←factor] at low
-    refine ⟨extreme_cofactor hi large low hard,?_⟩
-    have sq := (Nat.pow_lt_pow_iff_left (by decide : (2:ℕ)≠0)).2 hard
-    rw [Nat.mul_comm 2 (2^e),pow_mul]
-    nlinarith
+    have thin : 2^(2*2^e)<16*(s+1)*m^4 := by
+      have sq := (Nat.pow_lt_pow_iff_left (by decide : (2:ℕ)≠0)).2 hard
+      rw [Nat.mul_comm 2 (2^e),pow_mul]
+      nlinarith
+    exact ⟨large_cofactor hi large low thin,thin,fun _ bound => cofactor_cutoff hi bound thin⟩
   rcases Nat.even_or_odd x with ⟨v,hv⟩|⟨u,hu⟩
   · have xp : 1<x := by
       have ps : 0<s*(f s)^2 := mul_pos (by omega) (pow_pos (by omega) _)

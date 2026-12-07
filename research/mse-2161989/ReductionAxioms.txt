@@ -1,0 +1,3 @@
+'OMA.R_mse_2161989_R2_H1_R1.main' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mse_2161989_R2_H1_R1.large_cofactor' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.R_mse_2161989_R2_H1_R1.cofactor_cutoff' depends on axioms: [propext, Classical.choice, Quot.sound]
