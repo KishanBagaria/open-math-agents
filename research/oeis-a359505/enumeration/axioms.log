@@ -1,0 +1,6 @@
+'OMA.SquarefreeInverse.common_multiple_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.SquarefreeInverse.factorial_obstruction' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.SquarefreeInverse.pair_sound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.SquarefreeInverse.hardest_minimum' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.SquarefreeInverse.hardest_witness' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.SquarefreeInverse.record_seventy_one' depends on axioms: [propext, Classical.choice, Quot.sound]

@@ -2,7 +2,7 @@
 
 For every prime $p\ge 2^{160}$, more than $p/32$ ordered pairs of integers $2\le a,b<p$ satisfy $ab\equiv1\pmod p$ and have squarefree product. Each product is a nontrivial squarefree integer below $p^2$, and all its prime factors are below $p$. The count is of ordered factorizations. Several can give the same witness.
 
-This gives a numerical upper endpoint for the finite range left by the arithmetic step of A359505. Munsch and Shparlinski already obtained much smaller smooth squarefree representatives asymptotically, and their section 5.3 gives nontrivial representatives. The project’s earlier research used their result and checked inverse pairs computationally through ten million. The argument here supplies an explicit cutoff and a lower bound for the number of useful ordered pairs. [Munsch and Shparlinski](https://arxiv.org/pdf/1710.04705) · [Prior project work](https://lefttosolve.com/api/desk/board?problem=oeis-a359505)
+This gives a numerical upper endpoint for the finite range left by the arithmetic step of A359505. Munsch and Shparlinski already obtained much smaller smooth squarefree representatives asymptotically, and their section 5.3 gives nontrivial representatives. The project’s earlier research used their result and checked inverse pairs computationally through one hundred million. The argument here supplies an explicit cutoff and a lower bound for the number of useful ordered pairs. [Munsch and Shparlinski](https://arxiv.org/pdf/1710.04705) · [Prior project work](https://lefttosolve.com/api/desk/board?problem=oeis-a359505)
 
 ## Counting small obstructions
 
@@ -26,7 +26,7 @@ $$12p^{3/2}\frac{2}{3}(R-1)^{-3/2}+24\sqrt{pV}
 \;\le\;528p^{9/10}+24p^{5/6}.$$
 Here $R\ge100$, so $(R/(R-1))^{3/2}<33/32$, and $16^{3/2}=64$. For $q>V$, we have $i,j<p^{1/3}$. For fixed $i,j$ the congruence $q^2ij\equiv1\pmod p$ has at most two roots modulo $p$. This contributes at most $2p^{2/3}$ more ordered pairs. The stronger Lean lemma in [Sharp.lean](Sharp.lean) counts each pair of reduced coprime cofactors at most once, but the two-root estimate suffices here.
 
-For the medium-prime hypothesis in the submitted Lean reduction, put $T=\lfloor\lfloor\sqrt{p}\rfloor/128\rfloor$. Then $T\ge\sqrt p/128-2\ge p^{1/3}$ throughout this range, since $p^{1/6}\ge 2^{26}$. Hence $qT<p$ implies $q<V$, and the medium-prime estimate above covers the hypothesis. For $qT\ge p$, the submitted Lean file proves the bound $2T^2$ directly.
+For the medium-prime estimate in the submitted Lean reduction, put $T=\lfloor\lfloor\sqrt{p}\rfloor/128\rfloor$. Then $T\ge\sqrt p/128-2\ge p^{1/3}$ throughout this range, since $p^{1/6}\ge 2^{26}$. Hence $qT<p$ implies $q<V$, and the medium-prime estimate above covers the hypothesis. For $qT\ge p$, the submitted Lean file proves the bound $2T^2$ directly. The medium estimate is also fully formalized. Its independent integer proof bounds each cofactor product’s divisor count by $50H^3$, with $H=\lfloor p^{1/10}\rfloor$, and sums over odd candidate divisors using $4\lfloor p/(2u+1)^2\rfloor+\lfloor p/(u+1)\rfloor\le\lfloor p/u\rfloor$. [Standalone Lean proof](MediumBound.lean)
 
 ## Checking the constants
 
@@ -37,4 +37,16 @@ and
 $$528\,2^{-t/10}+24\,2^{-t/6}+2\,2^{-t/3}.$$
 Every term decreases for $t\ge160$. For the slowest polynomial-exponential term, the logarithmic derivative is $1.4/(2+0.7t)-(\log 2)/10<0$. At $t=160$ the first display is less than $0.025$ and the second less than $0.0081$. In particular the number of candidates exceeds $p/24$ and the number with a large common prime is less than $p/100$. Subtracting the two sharper errors leaves a proportion greater than $10/27-3/10-0.025-0.0081>1/32$.
 
-The squarefree witness assertion below $2^{160}$ remains a finite problem. This proof does not establish that the whole unchecked interval has a witness.
+Independent computations now verify every prime in the original finite search range and extend it through one billion. The open interval between the computations and the analytic proof is $10^9<p<2^{160}$. The upstream Lean finite certificate covers $p\le65536$. [Enumeration and independent verifier](enumeration/README.md)
+
+## Density in every nonzero residue class
+
+Let $S(p,h)$ count the ordered pairs $2\le a,b<p$ such that $ab\equiv h\pmod p$ and $ab$ is squarefree. Uniformly in $1\le h<p$ one has
+$$ S(p,h)=p\prod_{q\ {\rm prime}}(1-3/q^2+2/q^3)+O(p/\log p). $$
+Moreover $S(p,h)>p/32$ for every such $h$ when $p\ge 2^{160}$.
+
+For the explicit estimate, the graph $b=h/a$ is still a permutation of the nonzero residues. The complete Kloosterman bound used above is uniform in $h$. The medium-prime argument now counts $ab=h+kp$. Since $ab>0$ and $1\le h<p$, we still have $0\le k<p$, and the congruence $q^2\mid h+kp$ singles out one residue class of $k$. The large-prime argument uses at most two roots of $q^2ij\equiv h\pmod p$. Removing points with either coordinate equal to one costs at most two points, increasing the constant 481 to 482. The same numerical margins give $S(p,h)>p/32$.
+
+For the density, put $y=(\log p)/64$ and $W=\prod_{q\le y}q^2$. For sufficiently large $p$, $\log W\le 4y$ by the prime number theorem. Impose $q^2\nmid ab$ for all $q\le y$. The proportion of allowed residue pairs modulo $W$ equals $C_y=\prod_{q\le y}(1-3/q^2+2/q^3)$ by the prime-power count above and CRT. Each coordinate class has $p/W+O(1)$ elements. Summing the rectangle estimate over at most $W^2$ class pairs gives $C_y p+O(W^2(E+1))$ points. Since $W^2\le p^{1/8}$, this error is $o(p/\log p)$.
+
+The remaining bad pairs have either a coordinate divisible by $q^2$ for some $q>y$, or a common prime $q>y$. Coordinate squares cost at most $2p\sum_{n>y}n^{-2}=O(p/y)$. For $y<q\le R$ common primes cost $O(p/y+RE)$ by the progression estimate. For $q>R$ the preceding medium- and large-prime bounds give $O(p^{9/10}+p^{5/6}+p^{2/3})$. Finally $0\le C_y-\prod_q(1-3/q^2+2/q^3)\le3\sum_{n>y}n^{-2}=O(1/y)$. Combining the estimates proves the uniform formula. This proof and the explicit numerical cutoff use classical Kloosterman bounds. They are written arguments. The companion Lean files identify the estimates checked in the kernel.

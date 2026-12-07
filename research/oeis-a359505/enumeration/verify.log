@@ -1,0 +1,2 @@
+verified limit=1000000000 prime_count=50847534 last_prime=999999937 witnesses=50847531 new_range_witnesses=45086079 blocked_smaller_pairs=37084430 exceptions=2,3,11
+maximal_min_a=70 occurrences=1 first_p=413928679 first_b=301576609 all_maximizers=413928679 
