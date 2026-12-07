@@ -28,7 +28,7 @@ Suppose first that $U$ is not identically zero. Its homogeneous gcd $G$ has degr
 
 The geometric points of the zero divisor of $G$ are the rank-one classes on the line. Its length is at most two over the algebraic closure. A double zero is exactly a tangent line to the rank-one locus at the given point. Here is a direct multiplicity check, valid even in characteristic two. The coordinates of $I\wedge P\wedge P^2$ generate the same local ideal as $U$, since locally one of $s,t$ is a unit. At a rank-one representative $R$ with trace $\tau$, the derivative in direction $H$ vanishes precisely when
 $$ RH+HR-\tau H\ \in\ \langle I,R\rangle. $$
-This follows by differentiating the wedge and using $R^2=\tau R$; subtracting a scalar from a representative preserves the wedge. For $R=\operatorname{diag}(\tau,0,0)$ with $\tau\ne0$, the condition is that the lower right $2\times2$ block of $H$ is scalar. For $R=E_{12}$ it is $H_{21}=H_{23}=H_{31}=0$. In both cases this is the four-dimensional space of projective tangent directions before projectivization. if $R=u\varphi$, its representatives are $u\psi+z\varphi$ modulo $I,R$. The classes of $z$ modulo $u$ and $\psi$ modulo $\varphi$ give the four free parameters. This proves the double-zero test without any separability assumption on this parameterization.
+This follows by differentiating the wedge and using $R^2=\tau R$; subtracting a scalar from a representative preserves the wedge. For $R=\operatorname{diag}(\tau,0,0)$ with $\tau\ne0$, the condition is that the lower right $2\times2$ block of $H$ is scalar. For $R=E_{12}$ it is $H_{21}=H_{23}=H_{31}=0$. In both cases this is the four-dimensional space of projective tangent directions before projectivization. If $R=u\varphi$, its representatives are $u\psi+z\varphi$ modulo $I,R$. The classes of $z$ modulo $u$ and $\psi$ modulo $\varphi$ give the four free parameters. This proves the double-zero test without any separability assumption on this parameterization.
 
 ## Lines consisting entirely of rank-one classes
 
@@ -38,7 +38,7 @@ Put $L=q^2+q+1$. There are $L$ possible common images, and $L$ possible two-dime
 
 ## Counting noncommuting secants and tangents
 
-The geometric rank-one classes are the pairs $(Ku,\ker\varphi)$ of a line and a plane in $K^3$, with equality of projective matrix classes precisely equality of these pairs. Over $K$ there are $H=L^2$ such points. Of these $J=L(q+1)$ are nilpotent, meaning $u\in\ker\varphi$. Write $L_2=q^4+q^2+1$ and $P_r=1+q+\cdots+q^r$.
+Over any field extension the rank-one classes are the pairs $(Ku,\ker\varphi)$ of a line and a plane in the corresponding three-dimensional space, with equality of projective matrix classes precisely equality of these pairs. Over $K$ there are $H=L^2$ such points. Of these $J=L(q+1)$ are nilpotent, meaning $u\in\ker\varphi$. Write $L_2=q^4+q^2+1$ and $P_r=1+q+\cdots+q^r$.
 
 A noncontained noncommuting line has total intersection degree $0,1$ or $2$. A degree-two intersection consists of distinct rational points, a rational double point, or two conjugate points over $\mathbf F_{q^2}$. Denote the counts of these three line types by $S,T_a,F$. Direct incidence counting gives
 $$
@@ -64,4 +64,8 @@ All other noncommuting, noncontained lines have degree zero.
 Let $T$ be the number of commuting ordered pairs and $C$ their weighted contribution, both given in the [commuting calculation](CommutingPencils.md). There are $q^{18}-T$ noncommuting ordered pairs. Assign these the baseline weight $q^3$, then replace it on the three exceptional types. The full count is
 $$ C+(q^{18}-T)q^3
   +M\big(n_1(q^4-q^3)+n_2(q^5-q^3)+E(q^8-q^3)\big). $$
-Expansion gives the polynomial at the top. [Count.py](Count.py) reproduces the expansion and all seven fiber strata. Independent exact enumerations over $\mathbf F_2$ and $\mathbf F_3$ agree with every predicted stratum. The proof for general $q$ is the pencil and incidence argument above. Parts of the pencil calculation have been formalized in Lean; the all-field secant and tangent counts are given here on paper. Polynomiality for arbitrary matrix size remains open. [Exact polynomial identity check](CheckPolynomial.py) · [Lean proof for a cyclic pencil member](Pencil.lean)
+Expansion gives the polynomial at the top. [Count.py](Count.py) reproduces the expansion and all seven fiber strata. Independent exact enumerations over $\mathbf F_2$, $\mathbf F_3$ and $\mathbf F_4$ agree with all seven predicted strata. The extension-field computation gives 7,479,445,159,936 compatible quadruples. [Four-element field replay](verify_all_gf4.cpp) The proof for general $q$ is the pencil and incidence argument above. Parts of the pencil calculation have been formalized in Lean; the all-field secant and tangent counts are given here on paper. Polynomiality for arbitrary matrix size remains open. [Exact polynomial identity check](CheckPolynomial.py) · [Lean proof for a cyclic pencil member](Pencil.lean)
+
+The canonical noncommuting rank-one line has an explicit Lean-verified bijection between its fiber and eight freely chosen field elements. [Lean proof](Ruling.lean)
+
+The same fiber calculation gives the count for a second polynomial pencil of any prescribed homogeneous degree, including degree zero. [Higher-degree theorem and checks](HigherDegree.md)

@@ -1,0 +1,9 @@
+orbits of first matrix 84
+dimension 3 pairs 61950873600
+dimension 4 pairs 6328627200
+dimension 5 pairs 414650880
+dimension 6 pairs 22679040
+dimension 8 pairs 2540160
+dimension 10 pairs 105840
+dimension 18 pairs 16
+pairs 68719476736 quadruples 7479445159936
