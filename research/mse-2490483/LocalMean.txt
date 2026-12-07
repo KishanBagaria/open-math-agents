@@ -1,0 +1,3 @@
+product through 5000 between 142723891 and 142723892 in units of 1/100000000
+full mean between 142723891 and 142730179 in units of 1/100000000
+certified density > 0.614 at scale 0.1; certified limsup > 0.12687

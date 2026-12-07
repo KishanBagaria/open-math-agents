@@ -3,12 +3,19 @@ import Mathlib.Algebra.Polynomial.Expand
 import Mathlib.Data.Nat.Choose.Central
 import Mathlib.Data.ZMod.Basic
 import Mathlib.Data.Nat.Digits.Defs
+import Mathlib.FieldTheory.Finite.Basic
+import Mathlib.Algebra.Polynomial.Degree.Operations
 import Mathlib.Tactic.Ring
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 
 /-!
+The residue of a central trinomial coefficient modulo a prime is the product
+of the one-digit residues in that base (Deutsch–Sagan). For a putative e-th
+power, each nonzero product has multiplicative order dividing
+(p−1)/gcd(e,p−1). The three hypotheses require these finite digit tests.
+
 Sun's central-trinomial perfect-power conjecture (MO 491563). For every n≥1,
 (-4)^n T_n ≡ -2(n+1) Catalan(n-1) modulo 27. We obtain the congruence
 from (X-1)^2+3X, nilpotence of 3X, and the central-binomial recurrence.
@@ -341,21 +348,106 @@ theorem binary_square_test {n a : ℕ} (eqn : centralTrinomial n=a^2) :
   rw [one] at res
   exact (show ∀ u:ZMod 4, u^2≠1+2*(1:ℕ) by decide) _ res
 
+theorem lucas_step {p : ℕ} (hp : p.Prime) (n r : ℕ) (hr : r < p) :
+    (centralTrinomial (p*n+r) : ZMod p) =
+      (centralTrinomial r : ZMod p) * (centralTrinomial n : ZMod p) := by
+  have : Fact p.Prime := ⟨hp⟩
+  let F : (ZMod p)[X] := X^2+X+1
+  have hF : F^p=expand (ZMod p) p F := by
+    simp only [F, add_pow_char, map_add, map_pow, expand_X, map_one, one_pow]
+    ring
+  have deg : F.natDegree ≤ 2 := by
+    change (X^2+X+1 : (ZMod p)[X]).natDegree ≤ 2
+    exact (natDegree_add_le _ _).trans (max_le ((natDegree_add_le _ _).trans (max_le (by simp) (by simp))) (by simp))
+  have dg : (F^r).natDegree ≤ 2*r :=
+    (natDegree_pow_le.trans (Nat.mul_le_mul_left r deg)).trans_eq (Nat.mul_comm r 2)
+  rw [←central_as_coeff, ←central_as_coeff, ←central_as_coeff]
+  change (F^(p*n+r)).coeff _ = (F^r).coeff r * (F^n).coeff n
+  rw [pow_add,pow_mul,hF,←map_pow,coeff_mul]
+  rw [sum_eq_single (p*n,r), coeff_expand_mul' hp.pos, mul_comm]
+  · intro ab hab hne
+    obtain ⟨s,t⟩ := ab
+    simp only [mem_antidiagonal] at hab
+    by_cases bound : t ≤ 2*r
+    · rw [coeff_expand hp.pos]
+      split_ifs with h
+      · obtain ⟨j,rfl⟩ := h
+        have eq : j=n := by
+          rcases lt_trichotomy j n with h|h|h
+          · have hh := Nat.mul_le_mul_left p (Nat.succ_le_of_lt h)
+            rw [Nat.mul_succ] at hh
+            omega
+          · exact h
+          · have hh := Nat.mul_le_mul_left p (Nat.succ_le_of_lt h)
+            rw [Nat.mul_succ] at hh
+            omega
+        subst j
+        have : t=r := by omega
+        exact False.elim (hne (by simp [this]))
+      · rw [zero_mul]
+    · rw [coeff_eq_zero_of_natDegree_lt (by omega : (F^r).natDegree<t),mul_zero]
+  · simp
+
+theorem digit_product {p : ℕ} (hp : p.Prime) (n : ℕ) :
+    (centralTrinomial n : ZMod p) =
+      ((p.digits n).map (fun r => (centralTrinomial r : ZMod p))).prod := by
+  induction n using Nat.strong_induction_on with
+  | h n ih =>
+    by_cases hn : n=0
+    · subst n; simp [centralTrinomial]
+    rw [Nat.digits_eq_cons_digits_div hp.one_lt hn,List.map_cons,List.prod_cons,
+      ← ih _ (Nat.div_lt_self (Nat.pos_of_ne_zero hn) hp.one_lt)]
+    have z := lucas_step hp (n/p) (n%p) (Nat.mod_lt _ hp.pos)
+    simpa only [Nat.div_add_mod] using z
+
+/-- The digit product of a perfect power is an e-th power in every residue
+field; for units the group order makes this an explicit computation. -/
+theorem power_test {n b e p : ℕ} (hp : p.Prime) (eqn : centralTrinomial n=b^e) :
+    let z := ((p.digits n).map (fun r => (centralTrinomial r : ZMod p))).prod
+    z=0 ∨ z^((p-1)/(e.gcd (p-1)))=1 := by
+  have : Fact p.Prime := ⟨hp⟩
+  dsimp only
+  rw [←digit_product hp, eqn, Nat.cast_pow]
+  by_cases h : (b:ZMod p)^e=0
+  · exact Or.inl h
+  right
+  by_cases he : e=0
+  · simp [he]
+  have hb : (b:ZMod p)≠0 := fun hz => h (by rw [hz,zero_pow he])
+  let g := e.gcd (p-1)
+  have h1 : g*(e/g)=e := Nat.mul_div_cancel' (Nat.gcd_dvd_left _ _)
+  have h2 : g*((p-1)/g)=p-1 := Nat.mul_div_cancel' (Nat.gcd_dvd_right _ _)
+  have mul : e*((p-1)/g)=(p-1)*(e/g) := by
+    calc e*((p-1)/g) = (g*(e/g))*((p-1)/g) := congrArg (·*((p-1)/g)) h1.symm
+         _ = (g*((p-1)/g))*(e/g) := by ring
+         _ = _ := by rw [h2]
+  rw [←pow_mul,mul,pow_mul,ZMod.pow_card_sub_one_eq_one hb,one_pow]
+
+
 /-- The 3-adic unit branch, identified from the index alone. -/
 def H1 : Prop := ∀ n b e : ℕ, 0<n → 1<e →
     ¬3∣(n+2)*(n.centralBinom/(n+1)) →
-    (Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0) → centralTrinomial (n+1) ≠ b^e
+    (Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0) →
+    (∀ p : ℕ, p.Prime → p ≤ 10000 →
+      let z := ((p.digits (n+1)).map (fun r => (centralTrinomial r : ZMod p))).prod
+      z=0 ∨ z^((p-1)/((e:ℕ).gcd (p-1)))=1) → centralTrinomial (n+1) ≠ b^e
 
 /-- The branch with at least three factors of 3, also identified from the index. -/
 def H2 : Prop := ∀ n b e : ℕ, 0<n → 1<e →
     27∣(n+2)*(n.centralBinom/(n+1)) →
-    (Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0) → centralTrinomial (n+1) ≠ b^e
+    (Even e → (Nat.digits 2 ((n+1)/2)).sum%2=0) →
+    (∀ p : ℕ, p.Prime → p ≤ 10000 →
+      let z := ((p.digits (n+1)).map (fun r => (centralTrinomial r : ZMod p))).prod
+      z=0 ∨ z^((p-1)/((e:ℕ).gcd (p-1)))=1) → centralTrinomial (n+1) ≠ b^e
 
 /-- At exact 3-adic valuation two there is only a normalized square problem.
 The parity-dependent residue discards one of the two unit residues modulo 3. -/
 def H3 : Prop := ∀ n a : ℕ, 0<n →
     ((n+2)*(n.centralBinom/(n+1)))%27 = (if (n+1)%2=0 then 9 else 18) →
-    (Nat.digits 2 ((n+1)/2)).sum%2=0 → centralTrinomial (n+1)/9 ≠ a^2
+    (Nat.digits 2 ((n+1)/2)).sum%2=0 →
+    (∀ p : ℕ, p.Prime → p ≤ 10000 →
+      let z := ((p.digits (n+1)).map (fun r => (centralTrinomial r : ZMod p))).prod
+      z=0 ∨ z^((p-1)/((2:ℕ).gcd (p-1)))=1) → centralTrinomial (n+1)/9 ≠ a^2
 
 theorem main : H1 → H2 → H3 → OMA.R_mo_491563_R1.H1 := by
   intro unit deep square N b e hN he eqn
@@ -367,7 +459,7 @@ theorem main : H1 → H2 → H3 → OMA.R_mo_491563_R1.H1 := by
     simpa only [pow_add,pow_two] using eqn
   by_cases hp : 3∣(n+2)*(n.centralBinom/(n+1))
   · by_cases hd : 27∣(n+2)*(n.centralBinom/(n+1))
-    · exact deep n b e hn he hd binary eqn
+    · exact deep n b e hn he hd binary (fun _ pr _ => power_test pr eqn) eqn
     have three : 3∣b^e := eqn ▸ (exact_test n 3 (by decide)).mpr hp
     have hb : 3∣b := Nat.prime_three.dvd_of_dvd_pow three
     have e2 : e=2 := by
@@ -380,10 +472,10 @@ theorem main : H1 → H2 → H3 → OMA.R_mo_491563_R1.H1 := by
     subst e
     have r := square_residue n b hb hd eqn
     obtain ⟨a,rfl⟩ := hb
-    apply square n a hn r (binary (by decide))
+    apply square n a hn r (binary (by decide)) (fun _ pr _ => power_test pr eqn)
     rw [eqn, mul_pow]
     exact Nat.mul_div_cancel_left _ (by decide : 0<9)
 
-  · exact unit n b e hn he hp binary eqn
+  · exact unit n b e hn he hp binary (fun _ pr _ => power_test pr eqn) eqn
 
 end OMA.R_mo_491563_R1_H1_R1
