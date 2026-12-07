@@ -3,14 +3,18 @@ import Mathlib.Combinatorics.SimpleGraph.Extremal.Turan
 import Mathlib.Data.Nat.Choose.Sum
 
 /-!
-# A small-independence case of Pálvölgyi's induced edge-colouring question
+# Local density and independence in Pálvölgyi's edge-colouring question
 
-The parent dense-graph reduction is due to @Ha-Yo-Han. Write n=2m−1 and
-r=ceil(n/10). If every r-set has at least m edges, it suffices to colour the
-constraints on at most r vertices. The binomial theorem bounds their number
-by less than 2^(m−1) for n≥128. The Property B first-moment argument gives a
-colouring. Turán's theorem shows that the density requirement holds whenever
-128 times the independence number is at most n.
+The sparse-graph and Euler-trail results in the parent are due to @Ha-Yo-Han.
+Write n=2m−1 and r=ceil(n/10). If every r-set has at least m edges, it suffices
+to colour constraints on at most r vertices. The binomial theorem bounds their
+number by less than 2^(m−1) for n≥128. Below 128 we check the exact rank counts
+or show the complete r-vertex graph itself has too few edges. The Property B
+first-moment argument gives a colouring. Turán's theorem shows that the local
+density requirement holds whenever 110 times the independence number is at most n.
+
+A counterexample must therefore have an independent r-set, or have intermediate
+independence number and an r-set spanning fewer than m edges.
 -/
 
 namespace OMA.R_mo_330734_R2_H2_R1
@@ -96,40 +100,6 @@ theorem small_subsets {α : Type*} [DecidableEq α] (V : Finset α) {n m : ℕ}
     exact Nat.mul_le_mul_right _ (Nat.pow_le_pow_left big 40)
   exact (not_lt_of_ge (Nat.pow_le_pow_right (by decide) e)) (lower.trans_lt contradiction)
 
-/-- A local density assumption turns each long constraint into a short one. -/
-theorem color_local {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {n m : ℕ} (hn : Fintype.card V = n) (hm : n+1=2*m)
-    (large : 128 ≤ n) (dense : ∀ T : Finset V, T.card = (n+9)/10 →
-      m ≤ (inducedEdges G T).card) :
-    ∃ c : Sym2 V → Bool, ∀ S : Finset V, m ≤ (inducedEdges G S).card →
-      ∃ e ∈ inducedEdges G S, ∃ f ∈ inducedEdges G S, c e ≠ c f := by
-  classical
-  let r := (n+9)/10
-  let small := (univ : Finset V).powerset.filter (fun T => T.card ≤ r)
-  let witnesses := small.filter (fun T => m ≤ (inducedEdges G T).card)
-  let F := witnesses.image (inducedEdges G)
-  have few : F.card < 2^(m-1) := by
-    exact card_image_le.trans_lt ((card_filter_le _ _).trans_lt
-      (small_subsets univ (by simpa using hn) hm large))
-  have size (T : Finset (Sym2 V)) (hT : T ∈ F) : T ⊆ G.edgeFinset ∧ m ≤ T.card := by
-    obtain ⟨U,hu,rfl⟩ := mem_image.mp hT
-    exact ⟨filter_subset _ _,(mem_filter.mp hu).2⟩
-  obtain ⟨c,hc⟩ := color_family G.edgeFinset F (by omega) size few
-  refine ⟨c,fun S hS => ?_⟩
-  obtain ⟨T,sub,smallT,edgesT⟩ : ∃ T ⊆ S, T.card ≤ r ∧ m ≤ (inducedEdges G T).card := by
-    by_cases h : S.card ≤ r
-    · exact ⟨S,Subset.rfl,h,hS⟩
-    obtain ⟨T,sub,hT⟩ := exists_subset_card_eq (le_of_not_ge h)
-    exact ⟨T,sub,hT.le,dense T hT⟩
-  have mem : inducedEdges G T ∈ F := mem_image_of_mem _ (mem_filter.mpr
-    ⟨mem_filter.mpr ⟨mem_powerset.mpr (subset_univ _),smallT⟩,edgesT⟩)
-  have monotone : inducedEdges G T ⊆ inducedEdges G S := by
-    intro e he
-    obtain ⟨h₁,h₂⟩ := mem_filter.mp he
-    exact mem_filter.mpr ⟨h₁,fun v hv => sub (h₂ v hv)⟩
-  obtain ⟨a,ha,b,hb,hab⟩ := hc _ mem
-  exact ⟨a,monotone ha,b,monotone hb,hab⟩
-
 /-- The ordinary Turán bound applied to a complement. -/
 theorem independent_edge_bound {V : Type} [Fintype V] [DecidableEq V]
     (K : SimpleGraph V) [DecidableRel K.Adj] {a : ℕ} (ha : 0 < a)
@@ -156,10 +126,104 @@ theorem independent_edge_bound {V : Type} [Fintype V] [DecidableEq V]
     congrArg (fun t : ℕ => a*t) all, congrArg (fun t : ℕ => a*s*t) sn,
     congrArg (fun t : ℕ => t*s^2) ha']
 
+/-- Exact formula for the cardinality of ranks at most r. -/
+theorem powerset_ranks {α : Type*} [DecidableEq α] (V : Finset α) (r : ℕ)
+    (hr : r ≤ V.card) :
+    (V.powerset.filter (fun T => T.card ≤ r)).card = ∑ j ∈ range (r+1), V.card.choose j := by
+  calc
+    _ = ∑ T ∈ V.powerset, (if T.card ≤ r then 1 else 0) := by simp
+    _ = ∑ j ∈ range (V.card+1), V.card.choose j • (if j ≤ r then 1 else 0) :=
+      sum_powerset_apply_card (fun x => if x ≤ r then (1:ℕ) else 0) 
+    _ = ∑ j ∈ (range (V.card+1)).filter (fun j => j ≤ r), V.card.choose j := by
+      rw [sum_filter]
+      apply sum_congr rfl
+      intro j _
+      split <;> simp
+    _ = _ := by congr 1; ext j; simp; omega
+
+/-- Small finite cases use exact binomial sums; the alternative says the local density
+    premise is impossible even for the complete graph. -/
+theorem short_counts_sufficient {n m : ℕ} (hn : 0<n) (hm : n+1=2*m) (small : n<128) :
+    let r := (n+9)/10
+    r.choose 2 < m ∨ (∑ j ∈ range (r+1), n.choose j) < 2^(m-1) := by
+  have exact_table : ∀ i : Fin 64, let k := 2*i.val+1
+      let r := (k+9)/10
+      r*(r-1)/2 < i.val+1 ∨
+      (∑ j ∈ range (r+1), k.descFactorial j / j.factorial) < 2^i.val := by decide
+  let i : Fin 64 := ⟨m-1,by omega⟩
+  have k : 2*i.val+1=n := by dsimp [i]; omega
+  have mi : i.val+1=m := by dsimp [i]; omega
+  have h := exact_table i
+  dsimp only at h ⊢
+  rw [k,mi] at h
+  rw [Nat.choose_two_right]
+  simpa only [Nat.choose_eq_descFactorial_div_factorial] using h
+
+/-- A local density assumption turns each long constraint into a short one. -/
+theorem color_local_of_few {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {n m : ℕ} (hm : 0<m)
+    (fewRanks : ((univ : Finset V).powerset.filter (fun T => T.card ≤ (n+9)/10)).card < 2^(m-1)) (dense : ∀ T : Finset V, T.card = (n+9)/10 →
+      m ≤ (inducedEdges G T).card) :
+    ∃ c : Sym2 V → Bool, ∀ S : Finset V, m ≤ (inducedEdges G S).card →
+      ∃ e ∈ inducedEdges G S, ∃ f ∈ inducedEdges G S, c e ≠ c f := by
+  classical
+  let r := (n+9)/10
+  let small := (univ : Finset V).powerset.filter (fun T => T.card ≤ r)
+  let witnesses := small.filter (fun T => m ≤ (inducedEdges G T).card)
+  let F := witnesses.image (inducedEdges G)
+  have few : F.card < 2^(m-1) := by
+    exact card_image_le.trans_lt ((card_filter_le _ _).trans_lt
+      fewRanks)
+  have size (T : Finset (Sym2 V)) (hT : T ∈ F) : T ⊆ G.edgeFinset ∧ m ≤ T.card := by
+    obtain ⟨U,hu,rfl⟩ := mem_image.mp hT
+    exact ⟨filter_subset _ _,(mem_filter.mp hu).2⟩
+  obtain ⟨c,hc⟩ := color_family G.edgeFinset F hm size few
+  refine ⟨c,fun S hS => ?_⟩
+  obtain ⟨T,sub,smallT,edgesT⟩ : ∃ T ⊆ S, T.card ≤ r ∧ m ≤ (inducedEdges G T).card := by
+    by_cases h : S.card ≤ r
+    · exact ⟨S,Subset.rfl,h,hS⟩
+    obtain ⟨T,sub,hT⟩ := exists_subset_card_eq (le_of_not_ge h)
+    exact ⟨T,sub,hT.le,dense T hT⟩
+  have mem : inducedEdges G T ∈ F := mem_image_of_mem _ (mem_filter.mpr
+    ⟨mem_filter.mpr ⟨mem_powerset.mpr (subset_univ _),smallT⟩,edgesT⟩)
+  have monotone : inducedEdges G T ⊆ inducedEdges G S := by
+    intro e he
+    obtain ⟨h₁,h₂⟩ := mem_filter.mp he
+    exact mem_filter.mpr ⟨h₁,fun v hv => sub (h₂ v hv)⟩
+  obtain ⟨a,ha,b,hb,hab⟩ := hc _ mem
+  exact ⟨a,monotone ha,b,monotone hb,hab⟩
+
+
+/-- The local density criterion at every order. -/
+theorem color_local_all {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {n m : ℕ} (hn : Fintype.card V = n) (hm : n+1=2*m)
+    (dense : ∀ T : Finset V, T.card = (n+9)/10 → m ≤ (inducedEdges G T).card) :
+    ∃ c : Sym2 V → Bool, ∀ S : Finset V, m ≤ (inducedEdges G S).card →
+      ∃ e ∈ inducedEdges G S, ∃ f ∈ inducedEdges G S, c e ≠ c f := by
+  classical
+  apply color_local_of_few G (by omega : 0<m) _ dense
+  by_cases large : 128 ≤ n
+  · exact small_subsets univ (by simpa using hn) hm large
+  have nu : (univ : Finset V).card = n := by simpa using hn
+  have rle : (n+9)/10 ≤ (univ : Finset V).card := by omega
+  rw [powerset_ranks _ _ rle,nu]
+  rcases short_counts_sufficient (by omega : 0<n) hm (by omega) with tooFew | rankCount
+  · obtain ⟨T,_,ct⟩ := exists_subset_card_eq rle
+    have ge := dense T ct
+    have eq : (inducedEdges G T).card = (G.induce (T:Set V)).edgeFinset.card := by
+      convert G.card_filter_edgeFinset_toFinset_subset T using 2
+      ext e
+      simp [inducedEdges,Finset.subset_iff,Sym2.mem_toFinset]
+    have cap := (G.induce (T:Set V)).card_edgeFinset_le_card_choose_two
+    have subtypeCard : Fintype.card (T : Set V) = T.card := Fintype.card_coe _
+    rw [←eq,subtypeCard,ct] at cap
+    omega
+  · exact rankCount
+
 /-- Every short set in a graph of small independence number already carries many edges. -/
-theorem local_of_independence {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
-    [DecidableRel G.Adj] {n m : ℕ} (hm : n+1=2*m) (small : 128*G.indepNum ≤ n)
-    (large : 128 ≤ n) (T : Finset V) (hT : T.card = (n+9)/10) :
+theorem local_of_independence_all {V : Type} [Fintype V] [DecidableEq V] (G : SimpleGraph V)
+    [DecidableRel G.Adj] {n m : ℕ} (hm : n+1=2*m) (small : 110*G.indepNum ≤ n)
+    (T : Finset V) (hT : T.card = (n+9)/10) :
     m ≤ (inducedEdges G T).card := by
   classical
   let K := G.induce (T : Set V)
@@ -196,41 +260,42 @@ theorem local_of_independence {V : Type} [Fintype V] [DecidableEq V] (G : Simple
   by_contra! scarce
   have nr : n ≤ 10*r := by dsimp [r]; omega
   have pos : 0 < r := by dsimp [r]; omega
-  have val : r+2*(inducedEdges G T).card ≤ 11*r := by omega
-  have sub : 128*r^2 ≤ (10*r)*(11*r) := calc
-    _ ≤ 128*(a*(r+2*(inducedEdges G T).card)) := Nat.mul_le_mul_left _ lc
-    _ = (128*a)*(r+2*(inducedEdges G T).card) := (Nat.mul_assoc ..).symm
-    _ ≤ (10*r)*(11*r) := Nat.mul_le_mul (small.trans nr) val
+  have val : r+2*(inducedEdges G T).card < 11*r := by omega
+  have sub : 110*r^2 < (10*r)*(11*r) := calc
+    _ ≤ 110*(a*(r+2*(inducedEdges G T).card)) := Nat.mul_le_mul_left _ lc
+    _ = (110*a)*(r+2*(inducedEdges G T).card) := (Nat.mul_assoc ..).symm
+    _ ≤ (10*r)*(r+2*(inducedEdges G T).card) := Nat.mul_le_mul_right _ (small.trans nr)
+    _ < (10*r)*(11*r) := Nat.mul_lt_mul_of_pos_left val (by omega)
   nlinarith [Nat.mul_pos pos pos]
 
-/-- The finite initial range has at most 127 vertices. -/
-def H1 : Prop := ∀ m : ℕ, 1 ≤ m → 2*m-1 < 128 →
+/-- Graphs with an independent set at least as large as a short witness. -/
+def H1 : Prop := ∀ m : ℕ, 1 ≤ m →
     ∀ (G : SimpleGraph (Fin (2*m-1))) [DecidableRel G.Adj],
-    4*(m-1) < G.edgeFinset.card →
+    4*(m-1) < G.edgeFinset.card → (2*m-1+9)/10 ≤ G.indepNum →
     ∃ c : Sym2 (Fin (2*m-1)) → Bool, ∀ S : Finset (Fin (2*m-1)),
       m ≤ (inducedEdges G S).card →
       ∃ e ∈ inducedEdges G S, ∃ f ∈ inducedEdges G S, c e ≠ c f
 
-/-- The remaining large graphs must have both a large independent set and a sparse short witness. -/
-def H2 : Prop := ∀ m : ℕ, 1 ≤ m → 128 ≤ 2*m-1 →
+/-- Graphs of intermediate independence number with a short sparse witness. -/
+def H2 : Prop := ∀ m : ℕ, 1 ≤ m →
     ∀ (G : SimpleGraph (Fin (2*m-1))) [DecidableRel G.Adj],
-    4*(m-1) < G.edgeFinset.card → 2*m-1 < 128*G.indepNum →
+    4*(m-1) < G.edgeFinset.card → 2*m-1 < 110*G.indepNum → G.indepNum < (2*m-1+9)/10 →
     (∃ T : Finset (Fin (2*m-1)), T.card = (2*m-1+9)/10 ∧ (inducedEdges G T).card < m) →
     ∃ c : Sym2 (Fin (2*m-1)) → Bool, ∀ S : Finset (Fin (2*m-1)),
       m ≤ (inducedEdges G S).card →
       ∃ e ∈ inducedEdges G S, ∃ f ∈ inducedEdges G S, c e ≠ c f
 
 theorem main : H1 → H2 → OMA.R_mo_330734_R2.H2 := by
-  intro initial remainder m hm G _ budget
-  by_cases large : 128 ≤ 2*m-1
-  · by_cases localDense : ∀ T : Finset (Fin (2*m-1)), T.card = (2*m-1+9)/10 →
-        m ≤ (inducedEdges G T).card
-    · exact color_local G (Fintype.card_fin _) (by omega) large localDense
-    · push Not at localDense
-      obtain ⟨T,sz,poor⟩ := localDense
-      apply remainder m hm large G budget _ ⟨T,sz,poor⟩
-      by_contra! small
-      exact (not_le_of_gt poor) (local_of_independence G (by omega) small large T sz)
-  · exact initial m hm (by omega) G budget
+  intro independent intermediate m hm G _ budget
+  by_cases hasIndependent : (2*m-1+9)/10 ≤ G.indepNum
+  · exact independent m hm G budget hasIndependent
+  by_cases localDense : ∀ T : Finset (Fin (2*m-1)), T.card = (2*m-1+9)/10 →
+      m ≤ (inducedEdges G T).card
+  · exact color_local_all G (Fintype.card_fin _) (by omega) localDense
+  push Not at localDense
+  obtain ⟨T,sz,poor⟩ := localDense
+  apply intermediate m hm G budget _ (by omega) ⟨T,sz,poor⟩
+  by_contra! small
+  exact (not_le_of_gt poor) (local_of_independence_all G (by omega) small T sz)
 
 end OMA.R_mo_330734_R2_H2_R1
