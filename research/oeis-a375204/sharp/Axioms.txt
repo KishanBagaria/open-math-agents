@@ -1,0 +1,7 @@
+'OMA.ThreeSquareSharp.finite_prime_bound' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.StrongCover.finite_real_cover' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.ThreeSquareSharpEquality.equality_iff' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.ThreeSquareSharpEquality.height_507' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.ThreeSquareSharpEquality.dyadic_507_height' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.ThreeSquareLegendre.short_of_even_three_axis_moments' depends on axioms: [propext, Classical.choice, Quot.sound]
+'OMA.ThreeSquareLegendre.coefficient_values' depends on axioms: [propext, Classical.choice, Quot.sound]
