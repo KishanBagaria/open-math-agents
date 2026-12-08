@@ -325,3 +325,118 @@ theorem range_of_small_tail {n : Nat} (hn : 20≤n) (small : inner n (n-20)<1046
       omega) small
 
 end OMA.Xausa
+
+namespace OMA.Xausa
+open OMA.S_oeis_a380414
+
+/-- An explicit finite inverse bound when the totient is small. -/
+theorem small_totient_inverse_bound {n : ℕ} (h : n.totient ≤ 74) : n ≤ 600 := by
+  let s := (Finset.range 76).filter Nat.Prime
+  have hs : n.primeFactors ⊆ s := by
+    intro p hp
+    have pp := Nat.prime_of_mem_primeFactors hp
+    have hd := Nat.totient_dvd_of_dvd (Nat.dvd_of_mem_primeFactors hp)
+    rw [Nat.totient_prime pp] at hd
+    have hn : 0 < n := Nat.pos_of_ne_zero ((Nat.mem_primeFactors.mp hp).2.2)
+    have hp' := Nat.le_of_dvd (Nat.totient_pos.mpr hn) hd
+    exact Finset.mem_filter.mpr ⟨Finset.mem_range.mpr (by omega), pp⟩
+  let v := s \ n.primeFactors
+  have hp : (∏ i ∈ v, (i-1)) ≤ ∏ i ∈ v, i := Finset.prod_le_prod' (fun i _ => Nat.sub_le i 1)
+  have h₁ := Finset.prod_sdiff (f := fun i : ℕ => i-1) hs
+  have h₂ := Finset.prod_sdiff (f := id) hs
+  change (∏ i ∈ v, (i-1)) * (∏ i ∈ n.primeFactors, (i-1)) = _ at h₁
+  change (∏ i ∈ v, i) * (∏ i ∈ n.primeFactors, i) = ∏ i ∈ s, i at h₂
+  have ratio : n * (∏ i ∈ s, (i-1)) ≤ n.totient * ∏ i ∈ s, i := by
+    rw [← h₁, ← h₂]
+    calc n * _ = (∏ i ∈ v, (i-1)) * (n * ∏ i ∈ n.primeFactors, (i-1)) := by ring
+         _ ≤ (∏ i ∈ v, i) * (n.totient * ∏ i ∈ n.primeFactors, i) := by
+           rw [Nat.totient_mul_prod_primeFactors]
+           exact Nat.mul_le_mul_right _ hp
+         _ = _ := by ring
+  have cap : 74 * (∏ i ∈ s, i) < 601 * ∏ i ∈ s, (i-1) := by decide +kernel
+  by_contra! hn
+  have lo := Nat.mul_le_mul_right (∏ i ∈ s, (i-1)) (show 601 ≤ n by omega)
+  have hi := Nat.mul_le_mul_right (∏ i ∈ s, i) h
+  exact (not_lt_of_ge (lo.trans (ratio.trans hi))) cap
+
+end OMA.Xausa
+
+namespace OMA.Xausa
+open OMA.S_oeis_a380414
+
+/-- Even continuations that could yield 2 or 10 after k outer levels. -/
+private def inverseStates : Nat → List Nat
+  | 0 => [2,10]
+  | 1 => [2,4,20]
+  | 2 => [0,2,22,30]
+  | 3 => [0,2,42,58]
+  | 4 => [38,44,54]
+  | 5 => [62,74]
+  | _ => []
+
+private def transition (k i : Nat) : Bool :=
+  !(inverseStates k).contains (phi (first k + 2*i)) ||
+    (inverseStates (k+1)).contains (2*i)
+
+set_option maxRecDepth 4096 in
+private theorem transitions :
+    (List.range 6).all (fun k => (List.range 301).all (transition k)) = true := by decide +kernel
+
+private theorem trace_inverse {k z : Nat} (hk : k≤6) (hz : k=0 ∨ Even z)
+    (out : applyPrefix k z=2 ∨ applyPrefix k z=10) : z∈inverseStates k := by
+  induction k generalizing z with
+  | zero => simpa [inverseStates,applyPrefix] using out
+  | succ k ih =>
+    have hk' : k<6 := by omega
+    have ev : Even ((q k+z).totient) ∨ k=0 := by
+      by_cases h : k=0
+      · exact Or.inr h
+      · apply Or.inl
+        apply Nat.totient_even
+        have hq := q_mono (show 0<k by omega)
+        rw [q_zero] at hq
+        omega
+    have mem := ih (by omega) ev.symm out
+    have bound : (q k+z).totient ≤ 74 := by
+      have allBound : (List.range 6).all (fun i => (inverseStates i).all (fun x => decide (x≤74)))=true := by decide +kernel
+      have row := List.all_eq_true.mp allBound k (List.mem_range.mpr hk')
+      exact of_decide_eq_true (List.all_eq_true.mp row _ mem)
+    have limit := small_totient_inverse_bound bound
+    obtain ⟨i,hi⟩ := (hz.resolve_left (by omega)).two_dvd
+    subst z
+    have test := List.all_eq_true.mp (List.all_eq_true.mp transitions k (List.mem_range.mpr hk')) i
+      (List.mem_range.mpr (by omega))
+    rw [first_eq (show k<20 by omega)] at mem
+    rw [← phi_eq] at mem
+    by_contra h
+    simp [transition,mem,h] at test
+
+private theorem small_outputs {n : Nat} (hn : n<6) :
+    (a n=2 ↔ n=2 ∨ n=3) ∧ a n≠10 := by
+  have e := prefix_inner n n (le_refl n)
+  rw [Nat.sub_self] at e
+  change applyPrefix n 0 = a n at e
+  rw [← compute_eq (show n≤20 by omega)] at e
+  rw [← e]
+  interval_cases n <;> decide +kernel
+
+/-- A380414 equals two exactly at indices two and three; it never equals ten. -/
+theorem two_and_ten (n : Nat) : (a n=2 ↔ n=2 ∨ n=3) ∧ a n≠10 := by
+  by_cases h : n<6
+  · exact small_outputs h
+  have hn : 6≤n := by omega
+  have excluded : ¬(a n=2 ∨ a n=10) := by
+    intro hout
+    rw [← prefix_inner n 6 hn] at hout
+    have impossible := trace_inverse (le_refl 6)
+      (Or.inr (tail_even n (n-6) (by omega))) hout
+    exact List.not_mem_nil impossible
+  constructor
+  · constructor
+    · intro htwo
+      exact (excluded (Or.inl htwo)).elim
+    · omega
+  · intro hten
+    exact excluded (Or.inr hten)
+
+end OMA.Xausa
