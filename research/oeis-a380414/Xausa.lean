@@ -86,7 +86,7 @@ private theorem even_jump (i : Nat) (h : q i = block i) :
   have hl : Nat.log 2 (q i-1) = z := Nat.log_eq_of_pow_le_of_lt_pow (by omega) (by rw [pow_succ']; omega)
   exact ⟨by rw [← h, before, hl, hp], ⟨2^z, by omega⟩⟩
 
-private theorem tail_even (n j : Nat) (hj : j<n) : Even (inner n j) := by
+theorem tail_even (n j : Nat) (hj : j<n) : Even (inner n j) := by
   cases j with
   | zero => exact ⟨0,rfl⟩
   | succ j =>
@@ -217,13 +217,13 @@ theorem factors_toFinset (u : Nat) : (factors u).toFinset=u.primeFactors := by
   simp [factors,factorList_eq u u (by omega)]
 
 
-private def phi (n : Nat) : Nat :=
+def phi (n : Nat) : Nat :=
   (n / ∏ p ∈ (factors n).toFinset, p) * ∏ p ∈ (factors n).toFinset, (p-1)
 
-private lemma phi_eq (n : Nat) : phi n = n.totient := by
+lemma phi_eq (n : Nat) : phi n = n.totient := by
   rw [phi, factors_toFinset, Nat.totient_eq_div_primeFactors_mul]
 
-private def first : Nat → Nat
+def first : Nat → Nat
   | 0 => 2
   | 1 => 3
   | 2 => 4
@@ -263,7 +263,7 @@ private theorem q_by_count (u i : Nat) (h : (factors u).toFinset.card=1) (hc : c
   rw [factors_toFinset] at h
   exact hc ▸ Nat.nth_count (isPrimePow_iff_card_primeFactors_eq_one.mpr h)
 
-private theorem first_eq {i : Nat} (hi : i<20) : q i=first i := by
+theorem first_eq {i : Nat} (hi : i<20) : q i=first i := by
   interval_cases i <;> (apply q_by_count <;> decide +kernel)
 
 /-- Apply the first k levels of the official sequence to any continuation. -/
@@ -281,11 +281,11 @@ theorem prefix_inner (n k : Nat) (hk : k≤n) : applyPrefix k (inner n (n-k))=a 
            rw [applyPrefix, inner, hj]
          _ = a n := hi ▸ ih (by omega)
 
-private def compute : Nat → Nat → Nat
+def compute : Nat → Nat → Nat
   | 0, z => z
   | k+1, z => compute k (phi (first k+z))
 
-private theorem compute_eq {k : Nat} (hk : k≤20) (z : Nat) : compute k z=applyPrefix k z := by
+theorem compute_eq {k : Nat} (hk : k≤20) (z : Nat) : compute k z=applyPrefix k z := by
   induction k generalizing z with
   | zero => rfl
   | succ k ih => rw [compute,applyPrefix,ih (by omega),phi_eq,first_eq (by omega)]
