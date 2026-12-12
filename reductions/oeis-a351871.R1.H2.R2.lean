@@ -422,7 +422,7 @@ theorem orbit_displacement_positive_even (a : Nat → Nat) {K Q : Nat} (hQ : 0<Q
 
 end OMA.A351871Affine
 
-namespace OMA.R_oeis_a351871_R1_H2_R1
+namespace OMA.R_oeis_a351871_R1_H2_R2
 open OMA.S_oeis_a351871
 
 private theorem step (x y n : Nat) :
@@ -973,4 +973,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H2 := by
   have := Nat.mul_le_mul_left t hQ
   omega
 
-end OMA.R_oeis_a351871_R1_H2_R1
+end OMA.R_oeis_a351871_R1_H2_R2

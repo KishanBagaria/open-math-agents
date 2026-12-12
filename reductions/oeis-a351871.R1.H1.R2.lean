@@ -1,6 +1,6 @@
 import OMAReductions.R_oeis_a351871_R1
 
--- Reduction oeis-a351871.R1.H1.R1 of step oeis-a351871.R1.H1
+-- Reduction oeis-a351871.R1.H1.R2 of step oeis-a351871.R1.H1
 -- Credit: @KishanBagaria
 
 /-!
@@ -26,7 +26,7 @@ discussion at https://math.stackexchange.com/q/4387881. The shifted
 Fibonacci description also appears in the proof for the distinct seed
 (1,1) of A355898 in Tom Adamczewski, arXiv:2608.11941, Appendix A.
 -/
-namespace OMA.R_oeis_a351871_R1_H1_R1
+namespace OMA.R_oeis_a351871_R1_H1_R2
 open OMA.S_oeis_a351871
 
 
@@ -379,4 +379,4 @@ theorem main : H1 → H2 → OMA.R_oeis_a351871_R1.H1 := by
         (by rw [show j+(i-j)=i by omega]; exact eqn))
     · omega
 
-end OMA.R_oeis_a351871_R1_H1_R1
+end OMA.R_oeis_a351871_R1_H1_R2
